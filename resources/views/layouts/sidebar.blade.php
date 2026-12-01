@@ -1,6 +1,6 @@
 {{-- Sidebar Navigation --}}
 <aside class="sidebar" id="sidebar">
-    <div class="sidebar-brand">
+    <div class="sidebar-brand" data-tour="sidebar-brand">
         <a href="{{ route('dashboard') }}" class="sidebar-brand-wrap">
             <div class="sidebar-brand-logo">
                 <x-logo width="28" height="28" cutColor="#071A0E" />
@@ -12,11 +12,11 @@
         </a>
     </div>
 
-    <nav class="sidebar-nav">
+    <nav class="sidebar-nav" data-tour="sidebar-nav">
         {{-- Dashboard --}}
-        <div class="nav-section">
+        <div class="nav-section" data-tour="nav-main">
             <div class="nav-section-title">Menu Utama</div>
-            <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+            <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" data-tour="nav-dashboard">
                 <i class="fas fa-tachometer-alt"></i>
                 Dashboard
             </a>
@@ -24,17 +24,17 @@
 
         {{-- User Menu --}}
         @if(auth()->user()->isEndUser())
-        <div class="nav-section">
+        <div class="nav-section" data-tour="nav-user-menu">
             <div class="nav-section-title">Pengaduan</div>
-            <a href="{{ route('user.tickets.create') }}" class="nav-link {{ request()->routeIs('user.tickets.create') ? 'active' : '' }}">
+            <a href="{{ route('user.tickets.create') }}" class="nav-link {{ request()->routeIs('user.tickets.create') ? 'active' : '' }}" data-tour="nav-create-ticket">
                 <i class="fas fa-plus-circle"></i>
                 Buat Pengaduan
             </a>
-            <a href="{{ route('user.tickets.index') }}" class="nav-link {{ request()->routeIs('user.tickets.index') || request()->routeIs('user.tickets.show') ? 'active' : '' }}">
+            <a href="{{ route('user.tickets.index') }}" class="nav-link {{ request()->routeIs('user.tickets.index') || request()->routeIs('user.tickets.show') ? 'active' : '' }}" data-tour="nav-my-tickets">
                 <i class="fas fa-ticket-alt"></i>
                 Tiket Saya
             </a>
-            <a href="{{ route('user.ratings.index') }}" class="nav-link {{ request()->routeIs('user.ratings.*') ? 'active' : '' }}">
+            <a href="{{ route('user.ratings.index') }}" class="nav-link {{ request()->routeIs('user.ratings.*') ? 'active' : '' }}" data-tour="nav-user-ratings">
                 <i class="fas fa-star"></i>
                 Penilaian Layanan
                 @php
@@ -48,7 +48,7 @@
                 @endif
             </a>
             @if(auth()->user()->isAlumni())
-            <a href="{{ route('user.alumni-profile.edit') }}" class="nav-link {{ request()->routeIs('user.alumni-profile.*') ? 'active' : '' }}">
+            <a href="{{ route('user.alumni-profile.edit') }}" class="nav-link {{ request()->routeIs('user.alumni-profile.*') ? 'active' : '' }}" data-tour="nav-alumni-profile">
                 <i class="fas fa-user-cog"></i>
                 Profil &amp; Password
             </a>
@@ -58,9 +58,9 @@
 
         {{-- Staff Menu (Hanya untuk Staf) --}}
         @if(auth()->user()->isStaff())
-        <div class="nav-section">
+        <div class="nav-section" data-tour="nav-staff-menu">
             <div class="nav-section-title">Penugasan</div>
-            <a href="{{ route('staff.tickets.index') }}" class="nav-link {{ request()->routeIs('staff.tickets.*') ? 'active' : '' }}">
+            <a href="{{ route('staff.tickets.index') }}" class="nav-link {{ request()->routeIs('staff.tickets.*') ? 'active' : '' }}" data-tour="nav-staff-tickets">
                 <i class="fas fa-tasks"></i>
                 Tiket Tugas Staf
             </a>
@@ -69,33 +69,33 @@
 
         {{-- Admin & Super Admin Menu --}}
         @if(auth()->user()->isAdmin() || auth()->user()->isSuperAdmin())
-        <div class="nav-section">
+        <div class="nav-section" data-tour="nav-admin-tickets">
             <div class="nav-section-title">Manajemen Tiket</div>
-            <a href="{{ route('admin.tickets.index') }}" class="nav-link {{ request()->routeIs('admin.tickets.*') ? 'active' : '' }}">
+            <a href="{{ route('admin.tickets.index') }}" class="nav-link {{ request()->routeIs('admin.tickets.*') ? 'active' : '' }}" data-tour="nav-admin-all-tickets">
                 <i class="fas fa-inbox"></i>
                 Semua Tiket
             </a>
         </div>
 
-        <div class="nav-section">
+        <div class="nav-section" data-tour="nav-admin-master">
             <div class="nav-section-title">Master Data</div>
-            <a href="{{ route('admin.categories.index') }}" class="nav-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}">
+            <a href="{{ route('admin.categories.index') }}" class="nav-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}" data-tour="nav-admin-categories">
                 <i class="fas fa-th-large"></i>
                 Kategori
             </a>
-            <a href="{{ route('admin.services.index') }}" class="nav-link {{ request()->routeIs('admin.services.*') ? 'active' : '' }}">
+            <a href="{{ route('admin.services.index') }}" class="nav-link {{ request()->routeIs('admin.services.*') ? 'active' : '' }}" data-tour="nav-admin-services">
                 <i class="fas fa-cogs"></i>
                 Layanan
             </a>
         </div>
 
-        <div class="nav-section">
+        <div class="nav-section" data-tour="nav-admin-users">
             <div class="nav-section-title">Pengguna</div>
-            <a href="{{ route('admin.staff.index') }}" class="nav-link {{ request()->routeIs('admin.staff.*') ? 'active' : '' }}">
+            <a href="{{ route('admin.staff.index') }}" class="nav-link {{ request()->routeIs('admin.staff.*') ? 'active' : '' }}" data-tour="nav-admin-staff">
                 <i class="fas fa-user-tie"></i>
                 Staf & Spesialisasi
             </a>
-            <a href="{{ route('admin.alumni.index') }}" class="nav-link {{ request()->routeIs('admin.alumni.*') ? 'active' : '' }}">
+            <a href="{{ route('admin.alumni.index') }}" class="nav-link {{ request()->routeIs('admin.alumni.*') ? 'active' : '' }}" data-tour="nav-admin-alumni">
                 <i class="fas fa-user-graduate"></i>
                 Verifikasi Alumni
                 @php
@@ -107,13 +107,13 @@
             </a>
         </div>
 
-        <div class="nav-section">
+        <div class="nav-section" data-tour="nav-admin-monitoring">
             <div class="nav-section-title">Monitoring</div>
-            <a href="{{ route('admin.ratings.index') }}" class="nav-link {{ request()->routeIs('admin.ratings.*') ? 'active' : '' }}">
+            <a href="{{ route('admin.ratings.index') }}" class="nav-link {{ request()->routeIs('admin.ratings.*') ? 'active' : '' }}" data-tour="nav-admin-ratings">
                 <i class="fas fa-star"></i>
                 Penilaian Layanan
             </a>
-            <a href="{{ route('admin.activity-logs.index') }}" class="nav-link {{ request()->routeIs('admin.activity-logs.*') ? 'active' : '' }}">
+            <a href="{{ route('admin.activity-logs.index') }}" class="nav-link {{ request()->routeIs('admin.activity-logs.*') ? 'active' : '' }}" data-tour="nav-admin-logs">
                 <i class="fas fa-history"></i>
                 Activity Log
             </a>
@@ -122,13 +122,13 @@
 
         {{-- Super Admin Only: Sistem --}}
         @if(auth()->user()->isSuperAdmin())
-        <div class="nav-section">
+        <div class="nav-section" data-tour="nav-superadmin-system">
             <div class="nav-section-title">Sistem (Pustikom)</div>
-            <a href="{{ route('admin.maintenance.index') }}" class="nav-link {{ request()->routeIs('admin.maintenance.*') ? 'active' : '' }}">
+            <a href="{{ route('admin.maintenance.index') }}" class="nav-link {{ request()->routeIs('admin.maintenance.*') ? 'active' : '' }}" data-tour="nav-superadmin-maintenance">
                 <i class="fas fa-server"></i>
                 Maintenance
             </a>
-            <a href="{{ route('admin.admins.index') }}" class="nav-link {{ request()->routeIs('admin.admins.*') ? 'active' : '' }}">
+            <a href="{{ route('admin.admins.index') }}" class="nav-link {{ request()->routeIs('admin.admins.*') ? 'active' : '' }}" data-tour="nav-superadmin-admins">
                 <i class="fas fa-user-shield"></i>
                 Kelola Admin
             </a>
@@ -137,7 +137,7 @@
     </nav>
 
     {{-- User Info --}}
-    <div class="sidebar-user">
+    <div class="sidebar-user" data-tour="sidebar-user">
         <div class="sidebar-user-avatar">
             {{ strtoupper(substr(auth()->user()->nama, 0, 2)) }}
         </div>

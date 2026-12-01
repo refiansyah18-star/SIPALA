@@ -1955,6 +1955,435 @@
                 max-height: 400px;
             }
         }
+
+        /* =============================================
+           SIPALA INTERACTIVE APP TOUR (ONBOARDING)
+           ============================================= */
+        .tour-guide-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 14px;
+            border-radius: 10px;
+            background: var(--primary-50);
+            border: 1px solid rgba(10, 94, 61, 0.22);
+            color: var(--primary);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            white-space: nowrap;
+        }
+
+        .tour-guide-btn i {
+            font-size: 14px;
+            color: var(--primary);
+            transition: transform 0.25s ease;
+        }
+
+        .tour-guide-btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(10, 94, 61, 0.22);
+        }
+
+        .tour-guide-btn:hover i {
+            color: var(--accent-light);
+            transform: rotate(22deg);
+        }
+
+        @media (max-width: 480px) {
+            .tour-guide-btn {
+                height: 36px;
+                padding: 0 10px;
+                font-size: 12px;
+                gap: 5px;
+            }
+        }
+
+        .sipala-tour-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 9996;
+            background: transparent;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease, background 0.22s ease;
+        }
+
+        .sipala-tour-backdrop.is-active {
+            opacity: 1;
+            pointer-events: none;
+        }
+
+        .sipala-tour-backdrop.is-modal-step {
+            background: rgba(13, 30, 23, 0.64);
+            backdrop-filter: blur(2.5px);
+            pointer-events: auto;
+        }
+
+        .sipala-tour-shield {
+            position: fixed;
+            z-index: 9997;
+            background: transparent;
+            pointer-events: none;
+            display: none;
+        }
+
+        .sipala-tour-shield.is-active {
+            display: block;
+            pointer-events: auto;
+        }
+
+        .sipala-tour-spotlight {
+            position: fixed;
+            z-index: 9998;
+            pointer-events: none;
+            border-radius: 14px;
+            box-shadow:
+                0 0 0 9999px rgba(13, 30, 23, 0.64),
+                0 0 0 3px #BB8F32,
+                0 0 0 7px rgba(187, 143, 50, 0.24),
+                0 12px 32px rgba(0, 0, 0, 0.28);
+            opacity: 0;
+            transition:
+                top 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                left 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                height 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.2s ease;
+        }
+
+        .sipala-tour-spotlight.is-visible {
+            opacity: 1;
+        }
+
+        .sipala-tour-popover {
+            position: fixed;
+            z-index: 9999;
+            width: min(390px, calc(100vw - 24px));
+            background: var(--surface);
+            color: var(--ink);
+            border-radius: 18px;
+            border: 1px solid rgba(10, 94, 61, 0.18);
+            box-shadow:
+                0 24px 48px -12px rgba(13, 30, 23, 0.38),
+                0 0 0 1px rgba(187, 143, 50, 0.24);
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(6px) scale(0.985);
+            pointer-events: none;
+            transition:
+                opacity 0.2s ease,
+                transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                top 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .sipala-tour-popover.is-active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .sipala-tour-popover.is-centered {
+            top: 50% !important;
+            left: 50% !important;
+            transform: translate(-50%, -50%) scale(1) !important;
+            width: min(430px, calc(100vw - 24px));
+        }
+
+        .sipala-tour-head {
+            padding: 13px 16px 11px;
+            background: linear-gradient(135deg, #0A5E3D 0%, #07452C 100%);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .sipala-tour-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(236, 209, 142, 0.35);
+            color: #F8E7B9;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
+        .sipala-tour-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sipala-tour-step-num {
+            font-size: 12px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.88);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sipala-tour-close {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            border: none;
+            background: rgba(255, 255, 255, 0.12);
+            color: #FFFFFF;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            transition: background 0.15s ease;
+        }
+
+        .sipala-tour-close:hover {
+            background: rgba(255, 255, 255, 0.24);
+        }
+
+        .sipala-tour-progress {
+            height: 4px;
+            width: 100%;
+            background: var(--sunken);
+            overflow: hidden;
+        }
+
+        .sipala-tour-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #BB8F32 0%, #0A5E3D 100%);
+            width: 0%;
+            transition: width 0.25s ease;
+        }
+
+        .sipala-tour-body {
+            padding: 18px 20px 16px;
+        }
+
+        .sipala-tour-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--ink);
+            margin: 0 0 8px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            line-height: 1.35;
+        }
+
+        .sipala-tour-title-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .sipala-tour-desc {
+            font-size: 13.5px;
+            line-height: 1.62;
+            color: var(--muted);
+            margin: 0;
+        }
+
+        .sipala-tour-desc strong {
+            color: var(--ink);
+            font-weight: 700;
+        }
+
+        .sipala-tour-goto-wrap {
+            margin-top: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .sipala-tour-goto-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            font-size: 13px;
+            font-weight: 700;
+            color: #FFFFFF;
+            background: linear-gradient(135deg, #0D7048 0%, #0A5E3D 100%);
+            border: 1px solid rgba(187, 143, 50, 0.42);
+            padding: 9px 13px;
+            border-radius: 10px;
+            text-decoration: none;
+            box-shadow: 0 4px 12px rgba(10, 94, 61, 0.2);
+            transition: all 0.16s ease;
+        }
+
+        .sipala-tour-goto-btn:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+            color: #FFFFFF;
+        }
+
+        .sipala-tour-goto-btn span {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .sipala-tour-click-hint {
+            font-size: 11.5px;
+            color: var(--primary);
+            background: var(--primary-50);
+            border: 1px dashed rgba(10, 94, 61, 0.24);
+            border-radius: 8px;
+            padding: 6px 10px;
+            line-height: 1.4;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sipala-tour-dashboard-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--primary);
+            background: var(--primary-50);
+            border: 1px solid rgba(10, 94, 61, 0.2);
+            padding: 6px 11px;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+
+        .sipala-tour-dashboard-link:hover {
+            background: var(--primary-soft);
+        }
+
+        .sipala-tour-mute-bar {
+            padding: 6px 20px;
+            background: var(--surface);
+            border-top: 1px dashed var(--line-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .sipala-tour-mute-btn {
+            background: none;
+            border: none;
+            color: var(--gray-500);
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 2px 4px;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            transition: color 0.15s ease;
+        }
+
+        .sipala-tour-mute-btn:hover {
+            color: var(--ink);
+        }
+
+        .sipala-tour-foot {
+            padding: 12px 20px 15px;
+            border-top: 1px solid var(--line-subtle);
+            background: var(--surface-alt);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .sipala-tour-skip {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 6px 8px;
+            border-radius: 8px;
+            transition: all 0.15s ease;
+        }
+
+        .sipala-tour-skip:hover {
+            color: var(--ink);
+            background: var(--sunken);
+        }
+
+        .sipala-tour-nav-btns {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .sipala-tour-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border: 1px solid transparent;
+        }
+
+        .sipala-tour-btn-prev {
+            background: var(--surface);
+            border-color: var(--line);
+            color: var(--ink);
+        }
+
+        .sipala-tour-btn-prev:hover {
+            background: var(--sunken);
+        }
+
+        .sipala-tour-btn-next {
+            background: var(--primary);
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(10, 94, 61, 0.25);
+        }
+
+        .sipala-tour-btn-next:hover {
+            background: var(--primary-hover);
+        }
+
+        .sipala-tour-btn-finish {
+            background: linear-gradient(135deg, #0A5E3D 0%, #0D7048 100%);
+            color: #FFFFFF;
+            border-color: rgba(187, 143, 50, 0.4);
+            box-shadow: 0 4px 14px rgba(10, 94, 61, 0.3);
+        }
+
+        .sipala-tour-btn-finish:hover {
+            filter: brightness(1.05);
+        }
     </style>
     @stack('styles')
 </head>
@@ -2145,7 +2574,36 @@
                                     $notifCount = count($notifItems);
                                 }
                             }
+
+                            $currentPageKey = request()->route()?->getName() ?: 'unknown';
+                            $tourMuteAll = false;
+                            $tourSeenPages = [];
+                            if ($authUser) {
+                                try {
+                                    $rawTourState = \App\Models\Setting::getValue('tour_state_user_' . $authUser->id);
+                                    if (is_string($rawTourState) && $rawTourState !== '') {
+                                        $decodedTourState = json_decode($rawTourState, true);
+                                        if (is_array($decodedTourState)) {
+                                            $tourMuteAll = !empty($decodedTourState['mute_all']);
+                                            if (is_array($decodedTourState['pages'] ?? null)) {
+                                                $tourSeenPages = array_values(array_unique(array_map('strval', $decodedTourState['pages'])));
+                                            }
+                                        }
+                                    } elseif (\App\Models\Setting::getValue('tour_seen_user_' . $authUser->id)) {
+                                        $tourSeenPages = ['dashboard'];
+                                    }
+                                } catch (\Throwable $e) {
+                                    $tourMuteAll = false;
+                                    $tourSeenPages = [];
+                                }
+                            }
+                            $tourAutoStart = !$tourMuteAll && !in_array($currentPageKey, $tourSeenPages, true);
                         @endphp
+
+                        <button type="button" class="tour-guide-btn" id="replayTourBtn" onclick="if(window.SipalaTour){window.SipalaTour.start(true);}" aria-label="Putar Panduan Aplikasi" title="Putar Ulang Panduan Penggunaan SIPALA">
+                            <i class="fas fa-compass"></i>
+                            <span>Panduan</span>
+                        </button>
 
                         <div class="notif-dropdown-wrapper" data-notif-storage-key="sipala_notif_read_u{{ $authUser?->id ?? 0 }}">
                             <button type="button" class="notif-btn {{ $notifCount > 0 ? 'has-unread' : '' }}" id="notifDropdownBtn" onclick="toggleNotifDropdown(event)" aria-label="Notifikasi Layanan" title="Notifikasi Layanan">
@@ -2249,29 +2707,29 @@
             </div>
 
             {{-- Mobile Bottom Navigation Bar (< 768px only) --}}
-            <nav class="mobile-bottom-nav" aria-label="Menu mobile">
+            <nav class="mobile-bottom-nav" aria-label="Menu mobile" data-tour="mobile-nav">
 
                 @if(auth()->user()->isEndUser())
                     {{-- Dashboard --}}
-                    <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                    <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}" data-tour="mobile-home-btn">
                         <i class="fas fa-home"></i>
                         <span>Beranda</span>
                     </a>
 
                     {{-- Tiket Saya --}}
-                    <a href="{{ route('user.tickets.index') }}" class="{{ request()->routeIs('user.tickets.index') || request()->routeIs('user.tickets.show') ? 'active' : '' }}">
+                    <a href="{{ route('user.tickets.index') }}" class="{{ request()->routeIs('user.tickets.index') || request()->routeIs('user.tickets.show') ? 'active' : '' }}" data-tour="mobile-my-tickets-btn">
                         <i class="fas fa-ticket-alt"></i>
                         <span>Tiket Saya</span>
                     </a>
 
                     {{-- FAB Buat Pengaduan --}}
-                    <a href="{{ route('user.tickets.create') }}" class="fab-btn {{ request()->routeIs('user.tickets.create') ? 'active' : '' }}">
+                    <a href="{{ route('user.tickets.create') }}" class="fab-btn {{ request()->routeIs('user.tickets.create') ? 'active' : '' }}" data-tour="mobile-create-btn">
                         <span class="fab-circle"><i class="fas fa-plus"></i></span>
                         <span>Buat</span>
                     </a>
 
                     {{-- Rating Layanan --}}
-                    <a href="{{ route('user.ratings.index') }}" class="{{ request()->routeIs('user.ratings.*') ? 'active' : '' }}">
+                    <a href="{{ route('user.ratings.index') }}" class="{{ request()->routeIs('user.ratings.*') ? 'active' : '' }}" data-tour="mobile-ratings-btn">
                         <i class="fas fa-star"></i>
                         <span>Rating</span>
                     </a>
@@ -2286,11 +2744,11 @@
                     </form>
 
                 @elseif(auth()->user()->isStaff())
-                    <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                    <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}" data-tour="mobile-home-btn">
                         <i class="fas fa-home"></i>
                         <span>Beranda</span>
                     </a>
-                    <a href="{{ route('staff.tickets.index') }}" class="{{ request()->routeIs('staff.tickets.*') ? 'active' : '' }}">
+                    <a href="{{ route('staff.tickets.index') }}" class="{{ request()->routeIs('staff.tickets.*') ? 'active' : '' }}" data-tour="mobile-staff-tasks-btn">
                         <i class="fas fa-tasks"></i>
                         <span>Tugas</span>
                     </a>
@@ -2303,15 +2761,15 @@
                     </form>
 
                 @elseif(auth()->user()->isAdmin() || auth()->user()->isSuperAdmin())
-                    <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                    <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}" data-tour="mobile-home-btn">
                         <i class="fas fa-home"></i>
                         <span>Beranda</span>
                     </a>
-                    <a href="{{ route('admin.tickets.index') }}" class="{{ request()->routeIs('admin.tickets.*') ? 'active' : '' }}">
+                    <a href="{{ route('admin.tickets.index') }}" class="{{ request()->routeIs('admin.tickets.*') ? 'active' : '' }}" data-tour="mobile-admin-tickets-btn">
                         <i class="fas fa-inbox"></i>
                         <span>Tiket</span>
                     </a>
-                    <a href="{{ route('admin.staff.index') }}" class="{{ request()->routeIs('admin.staff.*') ? 'active' : '' }}">
+                    <a href="{{ route('admin.staff.index') }}" class="{{ request()->routeIs('admin.staff.*') ? 'active' : '' }}" data-tour="mobile-admin-staff-btn">
                         <i class="fas fa-user-tie"></i>
                         <span>Staf</span>
                     </a>
@@ -2492,5 +2950,27 @@
             }
         });
     </script>
+    @auth
+        @php
+            $sipalaTourPayload = [
+                'userId' => $authUser?->id ?? 0,
+                'userName' => $authUser?->nama ?? 'Pengguna',
+                'roleName' => $authUser?->userType?->name ?? 'MAHASISWA',
+                'roleLabel' => $authUser?->userType?->label ?? 'Pengguna',
+                'pageKey' => $currentPageKey ?? 'unknown',
+                'isDashboard' => request()->routeIs('dashboard'),
+                'autoStart' => (bool) ($tourAutoStart ?? false),
+                'muteAll' => (bool) ($tourMuteAll ?? false),
+                'seenPages' => $tourSeenPages ?? [],
+                'completeUrl' => url('/tour/complete'),
+                'fallbackCompleteUrl' => url('/dashboard') . '?complete_tour=1',
+                'dashboardTourUrl' => url('/dashboard') . '?tour=1',
+            ];
+        @endphp
+        <script>
+            window.SIPALA_TOUR_CONFIG = @json($sipalaTourPayload);
+        </script>
+        <script src="{{ asset('js/sipala-tour.js') }}?v=20261201v2"></script>
+    @endauth
 </body>
 </html>

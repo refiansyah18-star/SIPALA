@@ -21,6 +21,7 @@
 /vendor
 /deploy
 /logbook
+/laporan
 Homestead.json
 Homestead.yaml
 Thumbs.db

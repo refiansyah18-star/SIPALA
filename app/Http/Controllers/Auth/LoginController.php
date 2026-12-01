@@ -285,6 +285,9 @@ class LoginController extends Controller
         // Simpan bridge token ke session (untuk API calls lanjutan)
         session(['bridge_token' => $token]);
 
+        // Tandai sesi login awal bila pengguna belum pernah menyelesaikan App Tour
+        $this->flagInitialTourIfUnseen($user->id);
+
         // Update last login
         $user->update(['last_login_at' => now()]);
 
@@ -378,6 +381,9 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
         $request->session()->forget('url.intended');
 
+        // Tandai sesi login awal bila pengguna belum pernah menyelesaikan App Tour
+        $this->flagInitialTourIfUnseen($user->id);
+
         // Update last login
         $user->update(['last_login_at' => now()]);
 
@@ -390,6 +396,33 @@ class LoginController extends Controller
         );
 
         return redirect()->route('dashboard');
+    }
+
+    /**
+     * Set penanda session agar App Tour tampil otomatis saat pengguna pertama kali masuk.
+     */
+    protected function flagInitialTourIfUnseen(int $userId): void
+    {
+        try {
+            $rawState = \App\Models\Setting::getValue('tour_state_user_' . $userId);
+            if (is_string($rawState) && $rawState !== '') {
+                $decoded = json_decode($rawState, true);
+                if (is_array($decoded)) {
+                    $muteAll = !empty($decoded['mute_all']);
+                    $pages = is_array($decoded['pages'] ?? null) ? $decoded['pages'] : [];
+                    if (!$muteAll && !in_array('dashboard', $pages, true)) {
+                        session(['trigger_initial_tour' => true]);
+                    }
+                    return;
+                }
+            }
+
+            if (!\App\Models\Setting::getValue('tour_seen_user_' . $userId)) {
+                session(['trigger_initial_tour' => true]);
+            }
+        } catch (\Throwable $e) {
+            // Abaikan bila tabel belum siap pada skenario pengujian terisolasi
+        }
     }
 
     /**

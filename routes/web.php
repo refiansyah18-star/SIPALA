@@ -50,6 +50,9 @@ Route::middleware(['guest', 'prevent.back'])->group(function () {
 // Logout (metode POST murni dengan proteksi CSRF penuh)
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth', 'prevent.back'])->name('logout');
 
+// Simpan status selesai panduan awal pengguna (tanpa mengotori Activity Log Admin)
+Route::post('/tour/complete', [DashboardController::class, 'completeTour'])->middleware(['auth', 'active'])->name('tour.complete');
+
 // =============================================
 // AUTHENTICATED ROUTES
 // =============================================

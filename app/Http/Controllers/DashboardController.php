@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\AlumniRegistration;
 use App\Models\Category;
+use App\Models\Setting;
 use App\Models\Ticket;
 use App\Models\Status;
 use App\Models\UserType;
@@ -18,12 +19,121 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
+        // Fallback AJAX aman (jika route cache lama aktif di server produksi saat overwrite file)
+        if ($request->boolean('complete_tour') && $request->ajax()) {
+            $headerToken = (string) $request->header('X-CSRF-TOKEN', '');
+            $sessionToken = (string) $request->session()->token();
+            if ($headerToken !== '' && $sessionToken !== '' && hash_equals($sessionToken, $headerToken)) {
+                $pageKey = $this->sanitizeTourPageKey($request->query('page', 'dashboard'));
+                $muteAll = $request->boolean('mute_all');
+                $state = $this->markUserTourSeen($user->id, $pageKey, $muteAll);
+
+                if ($pageKey === 'dashboard' || $muteAll) {
+                    $request->session()->forget('trigger_initial_tour');
+                }
+
+                return response()->json([
+                    'status' => 'ok',
+                    'page' => $pageKey,
+                    'mute_all' => $state['mute_all'],
+                ]);
+            }
+
+            return response()->json(['message' => 'Invalid CSRF token.'], 419);
+        }
+
         return match ($user->userType?->name) {
             UserType::SUPER_ADMIN => $this->adminDashboard($user),
             UserType::ADMIN => $this->adminDashboard($user),
             UserType::STAFF => $this->staffDashboard($user),
             default => $this->userDashboard($user),
         };
+    }
+
+    /**
+     * Tandai bahwa pengguna telah melihat/menyelesaikan panduan pada suatu halaman (App Tour).
+     */
+    public function completeTour(Request $request)
+    {
+        $pageKey = $this->sanitizeTourPageKey($request->input('page', 'dashboard'));
+        $muteAll = $request->boolean('mute_all');
+        $state = ['mute_all' => $muteAll, 'pages' => [$pageKey]];
+
+        $user = $request->user();
+        if ($user) {
+            $state = $this->markUserTourSeen($user->id, $pageKey, $muteAll);
+        }
+
+        if ($pageKey === 'dashboard' || $muteAll) {
+            $request->session()->forget('trigger_initial_tour');
+        }
+
+        return response()->json([
+            'status' => 'ok',
+            'page' => $pageKey,
+            'mute_all' => $state['mute_all'],
+        ]);
+    }
+
+    /**
+     * Normalisasi kunci rute/halaman untuk penanda App Tour.
+     */
+    private function sanitizeTourPageKey(mixed $rawPage): string
+    {
+        $clean = is_scalar($rawPage) ? preg_replace('/[^a-zA-Z0-9._-]/', '', (string) $rawPage) : '';
+        $clean = substr((string) $clean, 0, 80);
+
+        return $clean !== '' ? $clean : 'dashboard';
+    }
+
+    /**
+     * Simpan progres App Tour per halaman pada tabel settings yang sudah ada (tanpa migrasi DB baru).
+     *
+     * @return array{mute_all: bool, pages: list<string>}
+     */
+    private function markUserTourSeen(int $userId, string $pageKey = 'dashboard', bool $muteAll = false): array
+    {
+        $state = [
+            'mute_all' => false,
+            'pages' => [],
+        ];
+
+        try {
+            $existingRaw = Setting::getValue('tour_state_user_' . $userId);
+            if (is_string($existingRaw) && $existingRaw !== '') {
+                $decoded = json_decode($existingRaw, true);
+                if (is_array($decoded)) {
+                    $state['mute_all'] = !empty($decoded['mute_all']);
+                    if (is_array($decoded['pages'] ?? null)) {
+                        $state['pages'] = array_values(array_unique(array_filter(
+                            array_map('strval', $decoded['pages']),
+                            fn (string $v): bool => $v !== ''
+                        )));
+                    }
+                }
+            } elseif (Setting::getValue('tour_seen_user_' . $userId)) {
+                $state['pages'][] = 'dashboard';
+            }
+
+            if ($pageKey !== '' && !in_array($pageKey, $state['pages'], true)) {
+                $state['pages'][] = $pageKey;
+            }
+            if (count($state['pages']) > 60) {
+                $state['pages'] = array_slice($state['pages'], -60);
+            }
+            if ($muteAll) {
+                $state['mute_all'] = true;
+            }
+
+            Setting::setValue(
+                'tour_state_user_' . $userId,
+                (string) json_encode($state, JSON_UNESCAPED_SLASHES)
+            );
+        } catch (\Throwable $e) {
+            // Abaikan bila penyimpanan gagal agar tidak mengganggu alur utama pengguna
+        }
+
+        return $state;
     }
 
     /**
