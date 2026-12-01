@@ -24,7 +24,20 @@ class ServiceRequirementController extends Controller
             'sort_order' => 'nullable|integer',
         ]);
 
-        $data = $request->only(['name', 'description', 'allowed_file_types', 'max_file_size', 'max_file_count', 'sort_order']);
+        $allowedSafeTypes = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'];
+        $parsedTypes = array_values(array_unique(array_filter(
+            array_map('trim', explode(',', strtolower((string) $request->allowed_file_types))),
+            fn ($ext) => $ext !== ''
+        )));
+        $invalidTypes = array_diff($parsedTypes, $allowedSafeTypes);
+        if (empty($parsedTypes) || !empty($invalidTypes)) {
+            return back()->withErrors([
+                'allowed_file_types' => 'Format file yang diperbolehkan hanya kombinasi: PDF, JPG, JPEG, PNG, DOC, DOCX.',
+            ])->withInput();
+        }
+
+        $data = $request->only(['name', 'description', 'max_file_size', 'max_file_count', 'sort_order']);
+        $data['allowed_file_types'] = implode(',', $parsedTypes);
         $data['is_required'] = $request->has('is_required');
         $data['sort_order'] = $request->sort_order ?? ($service->requirements()->max('sort_order') + 1);
 
@@ -51,7 +64,20 @@ class ServiceRequirementController extends Controller
             'sort_order' => 'nullable|integer',
         ]);
 
-        $data = $request->only(['name', 'description', 'allowed_file_types', 'max_file_size', 'max_file_count', 'sort_order']);
+        $allowedSafeTypes = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'];
+        $parsedTypes = array_values(array_unique(array_filter(
+            array_map('trim', explode(',', strtolower((string) $request->allowed_file_types))),
+            fn ($ext) => $ext !== ''
+        )));
+        $invalidTypes = array_diff($parsedTypes, $allowedSafeTypes);
+        if (empty($parsedTypes) || !empty($invalidTypes)) {
+            return back()->withErrors([
+                'allowed_file_types' => 'Format file yang diperbolehkan hanya kombinasi: PDF, JPG, JPEG, PNG, DOC, DOCX.',
+            ])->withInput();
+        }
+
+        $data = $request->only(['name', 'description', 'max_file_size', 'max_file_count', 'sort_order']);
+        $data['allowed_file_types'] = implode(',', $parsedTypes);
         $data['is_required'] = $request->has('is_required');
 
         $requirement->update($data);
@@ -72,7 +98,11 @@ class ServiceRequirementController extends Controller
             return redirect()->route('admin.services.edit', $service)->with('error', 'Persyaratan tidak dapat dihapus karena sudah digunakan pada tiket yang ada.');
         }
 
-        $requirement->delete();
+        try {
+            $requirement->delete();
+        } catch (\Illuminate\Database\QueryException $e) {
+            return redirect()->route('admin.services.edit', $service)->with('error', 'Persyaratan tidak dapat dihapus karena sudah digunakan pada tiket yang ada.');
+        }
 
         return redirect()->route('admin.services.edit', $service)->with('success', 'Persyaratan dokumen berhasil dihapus.');
     }

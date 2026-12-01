@@ -8,7 +8,7 @@
         <div>
             <h2 style="font-size: 22px; font-weight: 700; color: var(--gray-900); margin-bottom: 4px;">
                 <i class="fas fa-server" style="color: var(--primary); margin-right: 8px;"></i>
-                Status & Pemeliharaan Sistem (Pustikom)
+                Status &amp; Pemeliharaan Sistem (Pustikom)
             </h2>
             <p style="color: var(--gray-500); font-size: 14px; margin: 0;">
                 Panel khusus Super Admin untuk memantau performa, membersihkan cache, dan mengelola mode pemeliharaan (maintenance mode).
@@ -32,6 +32,15 @@
                             ? 'Sistem sedang dalam perbaikan oleh Pustikom. Pengguna biasa tidak dapat login/mengakses.' 
                             : 'Seluruh pengguna (Mahasiswa, Dosen, Staf, Admin) dapat mengakses sistem secara normal.' }}
                     </p>
+                    @if($systemInfo['is_maintenance'] && !empty($bypassSecret))
+                        <div style="margin-top: 8px; font-size: 12.5px; color: var(--gray-600); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <i class="fas fa-key" style="color: var(--primary);"></i>
+                            <span>Link Bypass Admin:</span>
+                            <a href="{{ url('/' . $bypassSecret) }}" style="font-family: monospace; background: #F1F5F9; padding: 2px 8px; border-radius: 5px; color: var(--primary); font-weight: 600; text-decoration: none; border: 1px solid #CBD5E1;">
+                                {{ url('/' . $bypassSecret) }}
+                            </a>
+                        </div>
+                    @endif
                 </div>
             </div>
 
@@ -129,12 +138,12 @@
                     @forelse($recentLogs as $log)
                     <tr>
                         <td style="font-size: 12px; color: var(--gray-500);">
-                            {{ $log->created_at->translatedFormat('d M Y, H:i') }}
+                            {{ $log->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}
                         </td>
                         <td>
                             @if($log->user)
                                 <span style="font-weight: 600; color: var(--gray-900);">{{ $log->user->nama }}</span>
-                                <span style="font-size: 12px; color: var(--gray-500); display: block;">{{ $log->user->userType->label }}</span>
+                                <span style="font-size: 12px; color: var(--gray-500); display: block;">{{ $log->user->userType?->label ?? $log->user->email }}</span>
                             @else
                                 <span style="color: var(--gray-400);">Sistem</span>
                             @endif

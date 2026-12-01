@@ -12,7 +12,7 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 16px;
-        align-items: start;
+        align-items: stretch;
     }
 
     /* --- Left: Ticket Info + Status Stepper --- */
@@ -21,6 +21,7 @@
         border: 1px solid var(--gray-100);
         border-radius: var(--radius-lg);
         padding: 20px;
+        min-width: 0;
     }
 
     .ticket-number {
@@ -215,13 +216,21 @@
     }
 
     /* --- Right: Chat / Tanggapan --- */
+    .user-chat-slot {
+        position: relative;
+        min-width: 0;
+        min-height: 440px;
+    }
+
     .ticket-chat {
+        position: absolute;
+        inset: 0;
         background: var(--surface);
         border: 1px solid var(--gray-100);
         border-radius: var(--radius-lg);
         display: flex;
         flex-direction: column;
-        max-height: 600px;
+        overflow: hidden;
     }
 
     .chat-header {
@@ -230,6 +239,9 @@
         font-size: 14px;
         font-weight: 700;
         color: var(--gray-900);
+        flex-shrink: 0;
+        gap: 8px;
+        flex-wrap: wrap;
     }
 
     .chat-messages {
@@ -239,10 +251,11 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        min-height: 200px;
+        min-height: 0;
     }
 
     .chat-empty {
+        margin: auto;
         text-align: center;
         color: var(--gray-400);
         font-size: 12px;
@@ -253,6 +266,7 @@
         display: flex;
         flex-direction: column;
         max-width: 85%;
+        flex-shrink: 0;
     }
 
     .chat-bubble-wrap.mine {
@@ -305,6 +319,18 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
+        flex-shrink: 0;
+    }
+
+    .chat-locked-notice {
+        padding: 14px 16px;
+        border-top: 1px solid var(--gray-100);
+        background: var(--surface-alt);
+        text-align: center;
+        font-size: 12px;
+        color: var(--gray-500);
+        line-height: 1.4;
+        flex-shrink: 0;
     }
 
     .chat-input-wrapper {
@@ -314,6 +340,7 @@
 
     .chat-input-wrapper input {
         flex: 1;
+        min-width: 0;
         border: 1px solid var(--gray-200);
         border-radius: 8px;
         padding: 9px 12px;
@@ -421,9 +448,18 @@
         .ticket-layout {
             grid-template-columns: 1fr;
         }
+        .user-chat-slot {
+            position: static;
+            min-height: 0;
+        }
         .ticket-info { padding: 16px; }
         .ticket-subject { font-size: 18px; }
-        .ticket-chat { max-height: 500px; }
+        .ticket-chat {
+            position: static;
+            inset: auto;
+            max-height: 500px;
+        }
+        .chat-messages { min-height: 200px; }
         .chat-bubble-wrap { max-width: 90%; }
         .chat-input-wrapper input { font-size: 16px !important; }
     }
@@ -446,7 +482,7 @@
     </div>
 
     {{-- Status Banners --}}
-    @if($ticket->status->name === 'SELESAI')
+    @if($ticket->status?->name === 'SELESAI')
     <div class="status-banner success">
         <i class="fas fa-check-circle"></i>
         <div>
@@ -456,7 +492,7 @@
     </div>
     @endif
 
-    @if($ticket->status->name === 'DITOLAK')
+    @if($ticket->status?->name === 'DITOLAK')
     <div class="status-banner danger">
         <i class="fas fa-times-circle"></i>
         <div>
@@ -472,14 +508,14 @@
             <div class="ticket-number">{{ $ticket->ticket_number }}</div>
             <h2 class="ticket-subject">{{ $ticket->subject }}</h2>
             <div class="ticket-meta">
-                <span><i class="fas fa-th-large"></i> {{ $ticket->service->category->name }} / {{ $ticket->service->name }}</span>
-                <span><i class="fas fa-calendar"></i> {{ $ticket->created_at->translatedFormat('d F Y') }}</span>
+                <span><i class="fas fa-th-large"></i> {{ $ticket->service?->category?->name ?? $ticket->category?->name ?? '-' }} / {{ $ticket->service?->name ?? '-' }}</span>
+                <span><i class="fas fa-calendar"></i> {{ $ticket->created_at?->translatedFormat('d F Y') ?? '—' }}</span>
             </div>
 
             {{-- Status Stepper --}}
             @php
                 $allSteps = ['DIAJUKAN', 'DIVERIFIKASI', 'DIPROSES', 'SELESAI'];
-                $currentStatus = $ticket->status->name;
+                $currentStatus = $ticket->status?->name ?? 'DIAJUKAN';
 
                 // If rejected, use a different flow
                 $isRejected = $currentStatus === 'DITOLAK';
@@ -498,7 +534,9 @@
                 // Build a map of status name -> timestamp from history
                 $historyMap = [];
                 foreach ($ticket->statusHistories as $hist) {
-                    $historyMap[$hist->toStatus->name] = $hist->created_at;
+                    if ($hist->toStatus?->name) {
+                        $historyMap[$hist->toStatus->name] = $hist->created_at;
+                    }
                 }
             @endphp
 
@@ -555,7 +593,7 @@
                     <div class="attachment-item" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
                             @if($isImg)
-                                <a href="javascript:void(0)" onclick="openPhotoViewer('{{ route('tickets.attachments.show', [$ticket, $att]) }}', '{{ addslashes($att->original_name) }}')" title="Klik untuk melihat foto">
+                                <a href="#" data-url="{{ route('tickets.attachments.show', [$ticket, $att]) }}" data-title="{{ $att->original_name }}" onclick="event.preventDefault(); openPhotoViewer(this.dataset.url, this.dataset.title)" title="Klik untuk melihat foto">
                                     <img src="{{ route('tickets.attachments.show', [$ticket, $att]) }}" alt="{{ $att->original_name }}" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid var(--gray-200); display: block; cursor: pointer;">
                                 </a>
                             @else
@@ -570,11 +608,11 @@
                         </div>
                         <div style="display: flex; gap: 6px;">
                             @if($isImg)
-                                <button type="button" onclick="openPhotoViewer('{{ route('tickets.attachments.show', [$ticket, $att]) }}', '{{ addslashes($att->original_name) }}')" style="background: none; border: none; color: var(--primary); font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; padding: 4px 6px;">
+                                <button type="button" data-url="{{ route('tickets.attachments.show', [$ticket, $att]) }}" data-title="{{ $att->original_name }}" onclick="openPhotoViewer(this.dataset.url, this.dataset.title)" style="background: none; border: none; color: var(--primary); font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; padding: 4px 6px;">
                                     <i class="fas fa-eye"></i> Lihat
                                 </button>
                             @endif
-                            <a href="{{ route('tickets.attachments.show', [$ticket, $att]) }}" target="_blank" download="{{ $att->original_name }}"><i class="fas fa-download"></i> Unduh</a>
+                            <a href="{{ route('tickets.attachments.show', [$ticket, $att]) }}" target="_blank" rel="noopener noreferrer" download="{{ $att->original_name }}"><i class="fas fa-download"></i> Unduh</a>
                         </div>
                     </div>
                     @endforeach
@@ -584,65 +622,67 @@
         </div>
 
         {{-- Right Column: Chat / Tanggapan --}}
-        <div class="ticket-chat">
-            <div class="chat-header" style="display: flex; justify-content: space-between; align-items: center;">
-                <span><i class="fas fa-comments" style="color: var(--primary); margin-right: 6px;"></i> Tanggapan</span>
-                @if($ticket->status->name === 'DIPROSES')
-                    <span style="font-size: 12px; font-weight: 500; color: var(--gray-500);"><i class="fas fa-info-circle"></i> Maks. 50 karakter</span>
+        <div class="user-chat-slot">
+            <div class="ticket-chat">
+                <div class="chat-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><i class="fas fa-comments" style="color: var(--primary); margin-right: 6px;"></i> Tanggapan</span>
+                    @if($ticket->status?->name === 'DIPROSES')
+                        <span style="font-size: 12px; font-weight: 500; color: var(--gray-500);"><i class="fas fa-info-circle"></i> Maks. 50 karakter</span>
+                    @else
+                        <span style="font-size: 12px; font-weight: 500; color: var(--gray-400);"><i class="fas fa-lock"></i> Chat Nonaktif</span>
+                    @endif
+                </div>
+
+                <div class="chat-messages" id="chatMessages">
+                    @forelse($ticket->messages as $msg)
+                        @php $isMe = $msg->user_id === auth()->id(); @endphp
+                        <div class="chat-bubble-wrap {{ $isMe ? 'mine' : 'theirs' }}">
+                            <div class="chat-sender">
+                                {{ $isMe ? 'Anda' : ($msg->user?->nama ?? 'Petugas') }}
+                            </div>
+                            <div class="chat-bubble {{ $isMe ? 'mine' : 'theirs' }}">
+                                {{ $msg->message }}
+                            </div>
+                            <div class="chat-time">{{ $msg->created_at?->translatedFormat('d M, H:i') ?? '' }}</div>
+                        </div>
+                    @empty
+                        <div class="chat-empty">
+                            <i class="fas fa-comment-slash" style="font-size: 22px; display: block; margin-bottom: 8px; opacity: 0.4;"></i>
+                            Belum ada tanggapan
+                        </div>
+                    @endforelse
+                </div>
+
+                @if($ticket->status?->name === 'DIPROSES')
+                <form action="{{ route('user.tickets.messages.store', $ticket) }}" method="POST" class="chat-form">
+                    @csrf
+                    <div class="chat-input-wrapper">
+                        <input type="text" name="message" id="chatMessageInput" required maxlength="50" placeholder="Tulis pesan (maks. 50 karakter)..." autocomplete="off" value="{{ old('message') }}">
+                        <button type="submit" id="chatSubmitBtn">Kirim</button>
+                    </div>
+                    <div class="chat-input-footer">
+                        <span id="wordCountLabel" class="word-counter">0/50 karakter</span>
+                        @error('message')
+                            <span class="chat-error-text">{{ $message }}</span>
+                        @enderror
+                    </div>
+                </form>
                 @else
-                    <span style="font-size: 12px; font-weight: 500; color: var(--gray-400);"><i class="fas fa-lock"></i> Chat Nonaktif</span>
+                <div class="chat-locked-notice">
+                    <i class="fas fa-lock" style="color: var(--gray-400); margin-right: 5px;"></i>
+                    @if(in_array($ticket->status?->name, ['SELESAI', 'DITOLAK']))
+                        Percakapan ditutup karena pengaduan sudah <strong>{{ strtolower($ticket->status?->label ?? '') }}</strong>.
+                    @else
+                        Fitur chat / tanggapan hanya dapat digunakan saat pengaduan berstatus <strong>Diproses</strong>.
+                    @endif
+                </div>
                 @endif
             </div>
-
-            <div class="chat-messages" id="chatMessages">
-                @forelse($ticket->messages as $msg)
-                    @php $isMe = $msg->user_id === auth()->id(); @endphp
-                    <div class="chat-bubble-wrap {{ $isMe ? 'mine' : 'theirs' }}">
-                        <div class="chat-sender">
-                            {{ $isMe ? 'Anda' : $msg->user->nama }}
-                        </div>
-                        <div class="chat-bubble {{ $isMe ? 'mine' : 'theirs' }}">
-                            {{ $msg->message }}
-                        </div>
-                        <div class="chat-time">{{ $msg->created_at->translatedFormat('d M, H:i') }}</div>
-                    </div>
-                @empty
-                    <div class="chat-empty">
-                        <i class="fas fa-comment-slash" style="font-size: 22px; display: block; margin-bottom: 8px; opacity: 0.4;"></i>
-                        Belum ada tanggapan
-                    </div>
-                @endforelse
-            </div>
-
-            @if($ticket->status->name === 'DIPROSES')
-            <form action="{{ route('user.tickets.messages.store', $ticket) }}" method="POST" class="chat-form">
-                @csrf
-                <div class="chat-input-wrapper">
-                    <input type="text" name="message" id="chatMessageInput" required maxlength="50" placeholder="Tulis pesan (maks. 50 karakter)..." autocomplete="off" value="{{ old('message') }}">
-                    <button type="submit" id="chatSubmitBtn">Kirim</button>
-                </div>
-                <div class="chat-input-footer">
-                    <span id="wordCountLabel" class="word-counter">0/50 karakter</span>
-                    @error('message')
-                        <span class="chat-error-text">{{ $message }}</span>
-                    @enderror
-                </div>
-            </form>
-            @else
-            <div style="padding: 14px 16px; border-top: 1px solid var(--gray-100); background: var(--surface-alt); text-align: center; font-size: 12px; color: var(--gray-500); line-height: 1.4;">
-                <i class="fas fa-lock" style="color: var(--gray-400); margin-right: 5px;"></i>
-                @if(in_array($ticket->status->name, ['SELESAI', 'DITOLAK']))
-                    Percakapan ditutup karena pengaduan sudah <strong>{{ strtolower($ticket->status->label) }}</strong>.
-                @else
-                    Fitur chat / tanggapan hanya dapat digunakan saat pengaduan berstatus <strong>Diproses</strong>.
-                @endif
-            </div>
-            @endif
         </div>
     </div>
 
     {{-- Rating Section (hanya tampil jika tiket SELESAI) --}}
-    @if($ticket->status->name === 'SELESAI')
+    @if($ticket->status?->name === 'SELESAI')
     <div style="margin-top: 20px; background: var(--surface); border: 1px solid var(--gray-100); border-radius: var(--radius-lg); padding: 20px;">
         @if($ticket->rating)
             {{-- Sudah memberi rating --}}
@@ -659,7 +699,7 @@
                     <p style="font-size: 13px; color: var(--gray-600); font-style: italic; margin: 0;">"{{ $ticket->rating->comment }}"</p>
                 @endif
                 <p style="font-size: 11px; color: var(--gray-400); margin-top: 8px;">
-                    Dikirim {{ $ticket->rating->created_at->translatedFormat('d M Y') }}
+                    Dikirim {{ $ticket->rating->created_at?->translatedFormat('d M Y') ?? '—' }}
                     &nbsp;·&nbsp;
                     <a href="#" onclick="document.getElementById('ratingFormBox').style.display='block'; this.parentElement.style.display='none'; return false;" style="color: var(--primary); text-decoration: none; font-weight: 600;">Ubah penilaian</a>
                 </p>

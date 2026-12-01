@@ -66,7 +66,7 @@
 
             @if($registration->isPending())
                 <p style="font-size: 13.5px; color: var(--muted); margin: 0;">
-                    Pengajuan diterima pada <strong>{{ $registration->created_at->translatedFormat('d M Y, H:i') }}</strong>. Notifikasi email akan dikirim otomatis setelah Admin memproses pengajuan Anda.
+                    Pengajuan diterima pada <strong>{{ $registration->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}</strong>. Notifikasi email akan dikirim otomatis setelah Admin memproses pengajuan Anda.
                 </p>
             @elseif($registration->isApproved())
                 <p style="font-size: 13.5px; color: var(--success-fg); margin-bottom: 12px;">

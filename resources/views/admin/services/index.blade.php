@@ -37,7 +37,7 @@
                         </td>
                         <td>
                             <span style="font-size: 12px; font-weight: 600; color: var(--primary); background: var(--primary-50); padding: 2px 8px; border-radius: 4px;">
-                                <i class="fas fa-{{ $service->category->icon ?? 'folder' }}"></i> {{ $service->category->name }}
+                                <i class="fas fa-{{ $service->category?->icon ?? 'folder' }}"></i> {{ $service->category?->name ?? '—' }}
                             </span>
                         </td>
                         <td style="font-size: 14px;">{{ $service->unit ? $service->unit->name : '—' }}</td>

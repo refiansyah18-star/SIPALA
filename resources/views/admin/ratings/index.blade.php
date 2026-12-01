@@ -133,8 +133,8 @@
                         <span style="font-size: 13.5px; font-weight: 600; color: var(--ink);">{{ $ut->subject }}</span>
                     </div>
                     <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">
-                        Pemohon: <strong>{{ $ut->user->nama }}</strong> ({{ $ut->user->email }})
-                        &bull; Selesai: {{ ($ut->resolved_at ?? $ut->updated_at)->translatedFormat('d M Y, H:i') }}
+                        Pemohon: <strong>{{ $ut->user?->nama ?? '-' }}</strong> ({{ $ut->user?->email ?? '-' }})
+                        &bull; Selesai: {{ ($ut->resolved_at ?? $ut->updated_at)?->translatedFormat('d M Y, H:i') ?? '—' }}
                         @if($lastReminder && $lastReminder->sent_at)
                             &bull; <span style="color: var(--primary); font-weight: 600;">Terakhir diingatkan: {{ $lastReminder->sent_at->translatedFormat('d M Y, H:i') }}</span>
                         @endif
@@ -153,13 +153,17 @@
     @endif
 
     {{-- Filter Card --}}
+    @php
+        $qScore = is_scalar(request('score')) ? (string) request('score') : '';
+        $qCatId = is_scalar(request('category_id')) ? (string) request('category_id') : '';
+    @endphp
     <div class="card" style="background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-bottom: 24px;">
         <form action="{{ route('admin.ratings.index') }}" method="GET" style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
             <div style="flex: 1; min-width: 180px;">
                 <select name="score" class="form-control" style="width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; font-size: 14px; background: #fff;">
                     <option value="">Semua Skor Bintang</option>
                     @for($s = 5; $s >= 1; $s--)
-                        <option value="{{ $s }}" {{ request('score') == $s ? 'selected' : '' }}>
+                        <option value="{{ $s }}" {{ $qScore === (string) $s ? 'selected' : '' }}>
                             ⭐ {{ $s }} Bintang ({{ $starCounts[$s] ?? 0 }})
                         </option>
                     @endfor
@@ -170,7 +174,7 @@
                 <select name="category_id" class="form-control" style="width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; font-size: 14px; background: #fff;">
                     <option value="">Semua Kategori</option>
                     @foreach($categories as $cat)
-                        <option value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'selected' : '' }}>
+                        <option value="{{ $cat->id }}" {{ $qCatId === (string) $cat->id ? 'selected' : '' }}>
                             {{ $cat->name }}
                         </option>
                     @endforeach
@@ -181,7 +185,7 @@
                 <i class="fas fa-filter"></i> Filter
             </button>
 
-            @if(request()->hasAny(['score', 'category_id']))
+            @if($qScore !== '' || $qCatId !== '')
                 <a href="{{ route('admin.ratings.index') }}" style="color: var(--muted); font-size: 13px; text-decoration: none; padding: 8px 12px;">
                     Reset Filter
                 </a>
@@ -207,17 +211,21 @@
                     @forelse($ratings as $rating)
                         <tr style="border-bottom: 1px solid var(--line); transition: background 0.15s ease;">
                             <td style="padding: 14px 18px; font-weight: 700;">
-                                <a href="{{ route('admin.tickets.show', $rating->ticket) }}" style="color: var(--primary); text-decoration: none;">
-                                    {{ $rating->ticket->ticket_number }}
-                                </a>
+                                @if($rating->ticket)
+                                    <a href="{{ route('admin.tickets.show', $rating->ticket) }}" style="color: var(--primary); text-decoration: none;">
+                                        {{ $rating->ticket->ticket_number }}
+                                    </a>
+                                @else
+                                    <span>-</span>
+                                @endif
                             </td>
                             <td style="padding: 14px 18px;">
-                                <div style="font-weight: 600; color: var(--ink);">{{ $rating->ticket->user->nama ?? '-' }}</div>
-                                <div style="font-size: 11px; color: var(--muted);">{{ $rating->ticket->user->userType->label ?? '' }}</div>
+                                <div style="font-weight: 600; color: var(--ink);">{{ $rating->ticket?->user?->nama ?? $rating->user?->nama ?? '-' }}</div>
+                                <div style="font-size: 11px; color: var(--muted);">{{ $rating->ticket?->user?->userType?->label ?? '' }}</div>
                             </td>
                             <td style="padding: 14px 18px;">
-                                <div style="color: var(--ink); font-weight: 500;">{{ $rating->ticket->service->name ?? '-' }}</div>
-                                <div style="font-size: 11px; color: var(--muted);">{{ $rating->ticket->category->name ?? '' }}</div>
+                                <div style="color: var(--ink); font-weight: 500;">{{ $rating->ticket?->service?->name ?? '-' }}</div>
+                                <div style="font-size: 11px; color: var(--muted);">{{ $rating->ticket?->category?->name ?? $rating->ticket?->service?->category?->name ?? '' }}</div>
                             </td>
                             <td style="padding: 14px 18px; white-space: nowrap;">
                                 <div style="display: flex; align-items: center; gap: 4px;">
@@ -235,7 +243,7 @@
                                 @endif
                             </td>
                             <td style="padding: 14px 18px; color: var(--muted); font-size: 12px; white-space: nowrap;">
-                                {{ $rating->created_at->translatedFormat('d M Y, H:i') }}
+                                {{ $rating->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}
                             </td>
                         </tr>
                     @empty

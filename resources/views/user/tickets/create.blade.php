@@ -32,9 +32,20 @@
                 }
             }
         }
+        $serverAttachmentErrors = collect($errors->get('attachments'))
+            ->merge(collect($errors->get('attachments.*'))->flatten())
+            ->unique()
+            ->values();
     @endphp
 
-    <form action="{{ route('user.tickets.store') }}" method="POST" enctype="multipart/form-data">
+    @if($errors->any())
+        <div class="alert alert-danger" role="alert" style="margin-bottom: 20px;">
+            <i class="fas fa-exclamation-circle"></i>
+            {{ $errors->first() }}
+        </div>
+    @endif
+
+    <form id="createTicketForm" action="{{ route('user.tickets.store') }}" method="POST" enctype="multipart/form-data">
         @csrf
 
         <!-- Dropdown 1: Kategori Layanan -->
@@ -118,17 +129,21 @@
                 Lampiran Berkas / Bukti Pendukung
             </label>
             <p style="font-size: 12px; color: var(--gray-500); margin: 0 0 8px 0;">
-                Unggah bukti pendukung seperti Kartu Ujian, KHS, bukti chat/revisi dosen, atau identitas (Format: PDF, JPG, PNG, DOC, DOCX. Maks: 5MB).
+                Unggah bukti pendukung seperti Kartu Ujian, KHS, bukti chat/revisi dosen, atau identitas (Format: PDF, JPG, JPEG, PNG, DOC, DOCX. Maks: 5 MB).
             </p>
 
-            <div class="custom-file-box" onclick="document.getElementById('fileAttachmentInput').click()">
+            <div id="generalFileBox" class="custom-file-box {{ $serverAttachmentErrors->isNotEmpty() ? 'is-invalid' : '' }}" onclick="document.getElementById('fileAttachmentInput').click()">
                 <i class="fas fa-paperclip" style="color: var(--gray-400); font-size: 16px;"></i>
                 <span id="fileAttachmentLabel" style="color: var(--gray-500); font-size: 14px;">Pilih file</span>
                 <input type="file" id="fileAttachmentInput" name="attachments[]" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" 
                     style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;" 
                     onchange="handleFileInputChange(this)">
             </div>
-            @error('attachments') <div class="invalid-feedback-custom">{{ $message }}</div> @enderror
+            <div id="generalFileAlert" class="invalid-feedback-custom" role="alert" style="{{ $serverAttachmentErrors->isNotEmpty() ? 'display: block;' : 'display: none;' }}">
+                @if($serverAttachmentErrors->isNotEmpty())
+                    {{ $serverAttachmentErrors->implode(' ') }}
+                @endif
+            </div>
         </div>
 
         <!-- Action Submit Button (Centered Pill) -->
@@ -352,6 +367,11 @@
         box-shadow: 0 0 0 3px rgba(26, 107, 60, 0.12);
     }
 
+    .custom-file-box.is-invalid {
+        border-color: #DC2626;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+    }
+
     .btn-submit-pill {
         background: #1A6B3C;
         color: #FFFFFF;
@@ -404,7 +424,14 @@
     };
 
     const oldFields = @json(old('fields', []));
+    const serverErrorsMap = @json($errors->toArray());
     let initialServiceId = @json($oldServiceId);
+
+    const GLOBAL_ALLOWED_EXTS = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'];
+    const GLOBAL_MAX_FILE_BYTES = 5 * 1024 * 1024;   // 5 MB per berkas
+    const GLOBAL_MAX_TOTAL_BYTES = 35 * 1024 * 1024; // 35 MB total seluruh berkas (aman di bawah batas server 40 MB)
+    const GLOBAL_MAX_FILES = 15;
+    let currentRequirementsMap = {};
 
     function escapeHtml(str) {
         if (!str) return '';
@@ -414,6 +441,93 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#039;');
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes >= 1048576) {
+            return (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB';
+        }
+        if (bytes >= 1024) {
+            return Math.round(bytes / 1024) + ' KB';
+        }
+        return bytes + ' B';
+    }
+
+    function formatLimitBytes(bytes) {
+        if (bytes >= 1048576) {
+            const mb = bytes / 1048576;
+            const label = Number.isInteger(mb) ? String(mb) : mb.toFixed(1).replace('.', ',');
+            return label + ' MB';
+        }
+        return Math.round(bytes / 1024) + ' KB';
+    }
+
+    function getFileExtension(fileName) {
+        if (!fileName || !fileName.includes('.')) return '';
+        return fileName.split('.').pop().trim().toLowerCase();
+    }
+
+    function renderUploadError(alertEl, boxEl, messages) {
+        if (!alertEl) return;
+        if (!messages || messages.length === 0) {
+            alertEl.style.display = 'none';
+            alertEl.innerHTML = '';
+            if (boxEl) boxEl.classList.remove('is-invalid');
+            return;
+        }
+
+        if (boxEl) boxEl.classList.add('is-invalid');
+        alertEl.innerHTML = messages.map(m => `<div>${escapeHtml(m)}</div>`).join('');
+        alertEl.style.display = 'block';
+    }
+
+    function getTotalFormUploadBytes(excludeInput) {
+        let total = 0;
+        const form = document.getElementById('createTicketForm');
+        if (!form) return 0;
+        form.querySelectorAll('input[type="file"]').forEach(inp => {
+            if (inp.disabled || inp === excludeInput || !inp.files) return;
+            Array.from(inp.files).forEach(f => { total += f.size; });
+        });
+        return total;
+    }
+
+    function validateFilesList(files, allowedExts, maxBytes, maxCount, excludeInput) {
+        const errors = [];
+        const fileArr = Array.from(files || []);
+        const allowedUpper = allowedExts.map(e => e.toUpperCase()).join(', ');
+        const maxLimitLabel = formatLimitBytes(maxBytes);
+
+        if (maxCount && fileArr.length > maxCount) {
+            errors.push(`Jumlah berkas maksimal ${maxCount} berkas (dipilih ${fileArr.length} berkas).`);
+        }
+
+        let thisInputTotal = 0;
+        let hasIndividualSizeErr = false;
+        fileArr.forEach(file => {
+            thisInputTotal += file.size;
+            const ext = getFileExtension(file.name);
+            const extLabel = ext ? `.${ext}` : 'tanpa ekstensi';
+            const badFormat = !ext || !allowedExts.includes(ext);
+            const tooBig = file.size > maxBytes;
+
+            if (badFormat && tooBig) {
+                hasIndividualSizeErr = true;
+                errors.push(`Dilarang mengunggah berkas "${file.name}" (${extLabel}) — hanya boleh ${allowedUpper}, dan ukurannya ${formatFileSize(file.size)} melebihi batas maksimal ${maxLimitLabel}.`);
+            } else if (badFormat) {
+                errors.push(`Dilarang mengunggah berkas "${file.name}" (${extLabel}). Format yang diizinkan hanya: ${allowedUpper}.`);
+            } else if (tooBig) {
+                hasIndividualSizeErr = true;
+                errors.push(`Ukuran berkas "${file.name}" (${formatFileSize(file.size)}) melebihi batas maksimal ${maxLimitLabel}.`);
+            }
+        });
+
+        const combinedTotal = thisInputTotal + getTotalFormUploadBytes(excludeInput);
+        if (!hasIndividualSizeErr && combinedTotal > GLOBAL_MAX_TOTAL_BYTES) {
+            errors.push(`Total ukuran seluruh berkas (${formatFileSize(combinedTotal)}) melebihi batas maksimal pengiriman ${formatLimitBytes(GLOBAL_MAX_TOTAL_BYTES)}.`);
+        }
+
+        return errors;
     }
 
     function handleCategoryChange(catId) {
@@ -536,6 +650,7 @@
         }
 
         // 2. Render Requirements
+        currentRequirementsMap = {};
         if (service && service.requirements && service.requirements.length > 0) {
             generalAttGroup.style.display = 'none';
             generalAttInput.disabled = true;
@@ -552,12 +667,32 @@
                 const reqBadge = isReq
                     ? '<span style="font-size: 11px; font-weight: 700; color: #DC2626; background: #FEE2E2; padding: 2px 8px; border-radius: 99px;">Wajib</span>'
                     : '<span style="font-size: 11px; font-weight: 600; color: #4B5563; background: #E5E7EB; padding: 2px 8px; border-radius: 99px;">Opsional</span>';
-                const maxSizeText = r.max_file_size >= 1024
-                    ? (r.max_file_size / 1024) + ' MB'
-                    : (r.max_file_size || 2048) + ' KB';
-                const acceptTypes = r.allowed_file_types
-                    ? r.allowed_file_types.split(',').map(t => '.' + t.trim()).join(',')
-                    : '.pdf,.jpg,.jpeg,.png';
+
+                const rawTypes = (r.allowed_file_types || 'pdf,jpg,jpeg,png')
+                    .split(',')
+                    .map(t => t.trim().toLowerCase())
+                    .filter(t => GLOBAL_ALLOWED_EXTS.includes(t));
+                const allowedExts = rawTypes.length > 0 ? rawTypes : ['pdf', 'jpg', 'jpeg', 'png'];
+                const maxKb = Number(r.max_file_size) > 0 ? Number(r.max_file_size) : 2048;
+                const maxBytes = Math.min(maxKb * 1024, GLOBAL_MAX_FILE_BYTES);
+                const maxCount = Number(r.max_file_count) > 0 ? Number(r.max_file_count) : 1;
+
+                currentRequirementsMap[r.id] = {
+                    id: r.id,
+                    name: r.name,
+                    allowedExts: allowedExts,
+                    maxBytes: maxBytes,
+                    maxCount: maxCount,
+                };
+
+                const maxSizeText = formatLimitBytes(maxBytes);
+                const allowedDisplay = allowedExts.map(t => t.toUpperCase()).join(', ');
+                const acceptTypes = allowedExts.map(t => '.' + t).join(',');
+                const isMultiple = maxCount > 1;
+                const inputName = isMultiple ? `attachments[${r.id}][]` : `attachments[${r.id}]`;
+
+                const srvErrs = serverErrorsMap['attachments.' + r.id] || [];
+                const hasSrvErr = srvErrs.length > 0;
 
                 html += '<div class="custom-form-group" style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 14px; margin-bottom: 12px;">';
                 html += '<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px;">';
@@ -569,12 +704,18 @@
                     html += `<div style="font-size: 12px; color: #4B5563; margin-bottom: 8px;">${escapeHtml(r.description)}</div>`;
                 }
 
-                html += `<div style="font-size: 11px; color: #6B7280; margin-bottom: 8px;"><i class="fas fa-info-circle"></i> Format: <b>${escapeHtml(r.allowed_file_types || 'pdf,jpg,png')}</b> • Maks: <b>${maxSizeText}</b></div>`;
+                html += `<div style="font-size: 11px; color: #6B7280; margin-bottom: 8px;"><i class="fas fa-info-circle"></i> Format: <b>${escapeHtml(allowedDisplay)}</b> &bull; Maks: <b>${escapeHtml(maxSizeText)}</b>${isMultiple ? ` &bull; Maks: <b>${maxCount} berkas</b>` : ''}</div>`;
 
-                html += `<div class="custom-file-box" onclick="document.getElementById('reqInput_${r.id}').click()">`;
+                html += `<div id="reqFileBox_${r.id}" class="custom-file-box ${hasSrvErr ? 'is-invalid' : ''}" onclick="document.getElementById('reqInput_${r.id}').click()">`;
                 html += '<i class="fas fa-upload" style="color: var(--primary); font-size: 14px;"></i>';
                 html += `<span id="reqLabel_${r.id}" style="color: var(--gray-500); font-size: 13px;">Pilih berkas ${escapeHtml(r.name)}</span>`;
-                html += `<input type="file" id="reqInput_${r.id}" name="attachments[${r.id}]" accept="${acceptTypes}" ${isReq ? 'required' : ''} style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;" onchange="handleReqFileChange(this, ${r.id})">`;
+                html += `<input type="file" id="reqInput_${r.id}" name="${inputName}" ${isMultiple ? 'multiple' : ''} accept="${acceptTypes}" ${isReq ? 'required' : ''} style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;" onchange="handleReqFileChange(this, ${r.id})">`;
+                html += '</div>';
+
+                html += `<div id="reqError_${r.id}" class="invalid-feedback-custom" role="alert" style="${hasSrvErr ? 'display: block;' : 'display: none;'}">`;
+                if (hasSrvErr) {
+                    html += srvErrs.map(m => `<div>${escapeHtml(m)}</div>`).join('');
+                }
                 html += '</div>';
 
                 html += '</div>';
@@ -592,38 +733,119 @@
     }
 
     function handleReqFileChange(input, reqId) {
+        const meta = currentRequirementsMap[reqId];
         const label = document.getElementById('reqLabel_' + reqId);
-        if (input.files && input.files.length > 0) {
-            label.innerText = input.files[0].name;
+        const box = document.getElementById('reqFileBox_' + reqId);
+        const errEl = document.getElementById('reqError_' + reqId);
+
+        const allowedExts = meta ? meta.allowedExts : ['pdf', 'jpg', 'jpeg', 'png'];
+        const maxBytes = meta ? meta.maxBytes : 2 * 1024 * 1024;
+        const maxCount = meta ? meta.maxCount : 1;
+        const defaultLabel = meta ? `Pilih berkas ${meta.name}` : 'Pilih berkas';
+
+        if (!input.files || input.files.length === 0) {
+            if (label) {
+                label.innerText = defaultLabel;
+                label.style.color = '#6B7280';
+                label.style.fontWeight = 'normal';
+            }
+            renderUploadError(errEl, box, []);
+            return;
+        }
+
+        const errors = validateFilesList(input.files, allowedExts, maxBytes, maxCount, input);
+        if (errors.length > 0) {
+            input.value = '';
+            if (label) {
+                label.innerText = defaultLabel;
+                label.style.color = '#6B7280';
+                label.style.fontWeight = 'normal';
+            }
+            renderUploadError(errEl, box, errors);
+            return;
+        }
+
+        renderUploadError(errEl, box, []);
+        if (label) {
+            label.innerText = input.files.length === 1
+                ? `${input.files[0].name} (${formatFileSize(input.files[0].size)})`
+                : `${input.files.length} berkas dipilih`;
             label.style.color = '#111827';
             label.style.fontWeight = '600';
-        } else {
-            label.innerText = 'Pilih berkas';
-            label.style.color = '#6B7280';
-            label.style.fontWeight = 'normal';
         }
     }
 
     function handleFileInputChange(input) {
         const label = document.getElementById('fileAttachmentLabel');
-        if (input.files && input.files.length > 0) {
-            if (input.files.length === 1) {
-                label.innerText = input.files[0].name;
-                label.style.color = '#111827';
-            } else {
-                label.innerText = input.files.length + ' file dipilih';
-                label.style.color = '#111827';
-            }
-        } else {
+        const box = document.getElementById('generalFileBox');
+        const errEl = document.getElementById('generalFileAlert');
+
+        if (!input.files || input.files.length === 0) {
             label.innerText = 'Pilih file';
             label.style.color = '#6B7280';
+            label.style.fontWeight = 'normal';
+            renderUploadError(errEl, box, []);
+            return;
         }
+
+        const errors = validateFilesList(input.files, GLOBAL_ALLOWED_EXTS, GLOBAL_MAX_FILE_BYTES, GLOBAL_MAX_FILES, input);
+        if (errors.length > 0) {
+            input.value = '';
+            label.innerText = 'Pilih file';
+            label.style.color = '#6B7280';
+            label.style.fontWeight = 'normal';
+            renderUploadError(errEl, box, errors);
+            return;
+        }
+
+        renderUploadError(errEl, box, []);
+        if (input.files.length === 1) {
+            label.innerText = `${input.files[0].name} (${formatFileSize(input.files[0].size)})`;
+        } else {
+            let totalBytes = 0;
+            Array.from(input.files).forEach(f => { totalBytes += f.size; });
+            label.innerText = `${input.files.length} file dipilih (${formatFileSize(totalBytes)})`;
+        }
+        label.style.color = '#111827';
+        label.style.fontWeight = 'normal';
     }
 
     document.addEventListener('DOMContentLoaded', function() {
         const catSelect = document.getElementById('categorySelect');
         if (catSelect && catSelect.value) {
             handleCategoryChange(catSelect.value);
+        }
+
+        const form = document.getElementById('createTicketForm');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                const generalInput = document.getElementById('fileAttachmentInput');
+                if (generalInput && !generalInput.disabled && generalInput.files && generalInput.files.length > 0) {
+                    const errs = validateFilesList(generalInput.files, GLOBAL_ALLOWED_EXTS, GLOBAL_MAX_FILE_BYTES, GLOBAL_MAX_FILES, generalInput);
+                    if (errs.length > 0) {
+                        e.preventDefault();
+                        generalInput.value = '';
+                        renderUploadError(document.getElementById('generalFileAlert'), document.getElementById('generalFileBox'), errs);
+                        document.getElementById('generalAttachmentGroup')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return;
+                    }
+                }
+
+                for (const reqId in currentRequirementsMap) {
+                    const reqInput = document.getElementById('reqInput_' + reqId);
+                    const meta = currentRequirementsMap[reqId];
+                    if (reqInput && !reqInput.disabled && reqInput.files && reqInput.files.length > 0) {
+                        const errs = validateFilesList(reqInput.files, meta.allowedExts, meta.maxBytes, meta.maxCount, reqInput);
+                        if (errs.length > 0) {
+                            e.preventDefault();
+                            reqInput.value = '';
+                            renderUploadError(document.getElementById('reqError_' + reqId), document.getElementById('reqFileBox_' + reqId), errs);
+                            document.getElementById('reqFileBox_' + reqId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            return;
+                        }
+                    }
+                }
+            });
         }
     });
 </script>

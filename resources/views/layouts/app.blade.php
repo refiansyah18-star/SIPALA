@@ -6,6 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'SIPALA') — Sistem Pengaduan dan Layanan Akademik</title>
     <meta name="description" content="SIPALA - Sistem Pengaduan dan Layanan Akademik Terintegrasi">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=2">
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=2">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}?v=2">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         /* =============================================
@@ -52,7 +55,11 @@
             --primary-dark: #07452C;
             --primary-light: #0D7048;
             --primary-soft: #E2EFE7;
+            --primary-50: #F2F8F5;
+            --primary-100: #E2EFE7;
+            --primary-200: #C6E0D0;
             --on-primary: #FFFFFF;
+            --shadow-xl: 0 20px 25px -5px rgba(14, 66, 62, 0.14);
 
             /* Accent — Golden Amber */
             --accent: #BB8F32;
@@ -445,50 +452,43 @@
             position: relative;
             width: 40px;
             height: 40px;
-            border-radius: 50%;
+            border-radius: 10px;
             background: var(--surface);
-            border: 1.5px solid rgba(212, 168, 67, 0.4);
-            color: #D4A843;
+            border: 1px solid var(--line);
+            color: var(--ink);
             font-size: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: all 0.2s ease;
-            box-shadow: 0 2px 6px rgba(212, 168, 67, 0.12);
+            transition: all 0.15s ease;
         }
 
-        .notif-btn:hover {
-            background: #FDF9EE;
-            color: #B58421;
-            border-color: #D4A843;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 14px rgba(212, 168, 67, 0.28);
+        .notif-btn:hover,
+        .notif-btn.has-unread {
+            background: var(--surface-alt);
+            color: var(--primary);
+            border-color: rgba(10, 94, 61, 0.28);
         }
 
         .notif-badge {
             position: absolute;
-            top: -3px;
-            right: -3px;
-            background: linear-gradient(135deg, #E5B842 0%, #B8860B 100%);
+            top: -5px;
+            right: -5px;
+            background: #DC2626;
             color: #FFFFFF;
-            font-size: 10px;
-            font-weight: 800;
+            font-size: 10.5px;
+            font-weight: 700;
             min-width: 18px;
             height: 18px;
             border-radius: 9999px;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 0 4px;
+            padding: 0 5px;
             border: 2px solid var(--surface);
-            box-shadow: 0 2px 6px rgba(184, 134, 11, 0.45);
-            animation: notifPulse 2.5s infinite;
-        }
-
-        @keyframes notifPulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.15); box-shadow: 0 0 10px rgba(212, 168, 67, 0.6); }
+            box-shadow: 0 2px 4px rgba(220, 38, 38, 0.3);
+            font-variant-numeric: tabular-nums;
         }
 
         .notif-dropdown-menu {
@@ -496,19 +496,19 @@
             position: absolute;
             top: calc(100% + 10px);
             right: 0;
-            width: 350px;
-            max-width: 90vw;
+            width: 370px;
+            max-width: 92vw;
             background: var(--surface);
-            border-radius: 16px;
+            border-radius: 14px;
             border: 1px solid var(--line);
-            box-shadow: 0 15px 35px rgba(14, 66, 62, 0.14), 0 5px 15px rgba(0,0,0,0.06);
+            box-shadow: 0 14px 32px rgba(14, 66, 62, 0.14), 0 4px 12px rgba(0,0,0,0.06);
             z-index: 1050;
             overflow: hidden;
-            animation: notifSlideDown 0.2s ease-out;
+            animation: notifSlideDown 0.16s ease-out;
         }
 
         @keyframes notifSlideDown {
-            from { opacity: 0; transform: translateY(-8px); }
+            from { opacity: 0; transform: translateY(-6px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
@@ -517,57 +517,112 @@
         }
 
         .notif-header {
-            padding: 14px 18px;
+            padding: 13px 16px;
             border-bottom: 1px solid var(--line);
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
             background: var(--surface-alt);
         }
 
         .notif-pill {
-            background: #FEF3C7;
-            color: #92400E;
+            background: #FEE2E2;
+            color: #B91C1C;
             font-size: 11px;
             font-weight: 700;
             padding: 2px 8px;
             border-radius: 9999px;
-            border: 1px solid rgba(212, 168, 67, 0.35);
+        }
+
+        .notif-mark-read-btn {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 3px 6px;
+            border-radius: 6px;
+            font-family: inherit;
+        }
+
+        .notif-mark-read-btn:hover {
+            background: var(--primary-soft);
         }
 
         .notif-body {
-            max-height: 320px;
+            max-height: 350px;
             overflow-y: auto;
         }
 
         .notif-item {
             display: flex;
             align-items: flex-start;
-            gap: 12px;
-            padding: 12px 18px;
+            gap: 11px;
+            padding: 12px 16px;
             text-decoration: none;
             border-bottom: 1px solid var(--line-subtle);
             transition: background 0.15s ease;
+            position: relative;
         }
 
         .notif-item:hover {
-            background: var(--gray-50);
+            background: var(--surface-alt);
         }
 
         .notif-item.unread {
-            background: rgba(212, 168, 67, 0.05);
+            background: rgba(10, 94, 61, 0.045);
+        }
+
+        .notif-item.unread .notif-item-title {
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .notif-item:not(.unread) .notif-item-title {
+            font-weight: 600;
+            color: var(--gray-700);
+        }
+
+        .notif-item:not(.unread) {
+            opacity: 0.82;
+        }
+
+        .notif-unread-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #DC2626;
+            flex-shrink: 0;
+            margin-top: 6px;
+            display: none;
+        }
+
+        .notif-item.unread .notif-unread-dot {
+            display: inline-block;
+        }
+
+        .notif-status-tag {
+            display: inline-block;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 999px;
+            margin-left: 4px;
+            vertical-align: middle;
         }
 
         .notif-item-icon {
-            width: 32px;
-            height: 32px;
-            border-radius: 8px;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 13px;
             flex-shrink: 0;
-            margin-top: 2px;
+            margin-top: 1px;
         }
 
         .notif-item-text {
@@ -579,7 +634,7 @@
             font-size: 12.5px;
             font-weight: 700;
             color: var(--gray-900);
-            line-height: 1.3;
+            line-height: 1.35;
             margin-bottom: 2px;
         }
 
@@ -589,13 +644,13 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            line-height: 1.3;
+            line-height: 1.35;
         }
 
         .notif-item-time {
             font-size: 11px;
             color: var(--gray-400);
-            margin-top: 4px;
+            margin-top: 3px;
             display: flex;
             align-items: center;
             gap: 4px;
@@ -945,8 +1000,8 @@
             font-weight: 700;
         }
 
-        .badge-sla.normal { background: var(--status-selesai-bg); color: var(--status-selesai-fg); }
-        .badge-sla.near_deadline { background: var(--status-diajukan-bg); color: var(--status-diajukan-fg); }
+        .badge-sla.normal, .badge-sla.completed { background: var(--status-selesai-bg); color: var(--status-selesai-fg); }
+        .badge-sla.near_deadline, .badge-sla.near { background: var(--status-diajukan-bg); color: var(--status-diajukan-fg); }
         .badge-sla.overdue { background: var(--status-ditolak-bg); color: var(--status-ditolak-fg); }
 
         /* Buttons */
@@ -1519,6 +1574,387 @@
             max-width: 18px !important;
             max-height: 18px !important;
         }
+
+        /* =============================================
+           INTERACTIVE CHARTS (DONUT & VERTICAL BAR)
+           ============================================= */
+        .sipala-charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+        @media (max-width: 960px) {
+            .sipala-charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .sipala-chart-card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg, 14px);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+        }
+        .sipala-chart-head {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .sipala-chart-head h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--ink);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .sipala-chart-meta {
+            font-size: 12px;
+            color: var(--muted);
+            background: var(--surface-alt);
+            padding: 3px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            white-space: nowrap;
+        }
+        .sipala-chart-body {
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+        .sipala-donut-wrap {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            width: 100%;
+        }
+        @media (max-width: 520px) {
+            .sipala-donut-wrap {
+                flex-direction: column;
+            }
+        }
+        .sipala-donut-box {
+            position: relative;
+            width: 168px;
+            height: 168px;
+            flex-shrink: 0;
+        }
+        .sipala-donut-box svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+            overflow: visible;
+        }
+        .sipala-donut-center {
+            position: absolute;
+            inset: 22px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 6px;
+            user-select: none;
+        }
+        .sipala-donut-center strong {
+            font-size: 23px;
+            font-weight: 800;
+            line-height: 1.1;
+            color: var(--ink);
+            letter-spacing: -0.02em;
+            transition: color 0.15s ease;
+        }
+        .sipala-donut-center span {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-top: 2px;
+        }
+        .sipala-donut-center small {
+            font-size: 10.5px;
+            color: var(--muted);
+            margin-top: 1px;
+        }
+        .sipala-legend {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 100%;
+        }
+        .sipala-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.15s ease;
+            border: 1px solid transparent;
+        }
+        .sipala-legend-item:hover {
+            background: var(--surface-alt);
+        }
+        .sipala-legend-item.is-active {
+            background: var(--primary-soft);
+            border-color: rgba(10, 94, 61, 0.22);
+            font-weight: 600;
+        }
+        .sipala-legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+        .sipala-legend-name {
+            flex: 1;
+            color: var(--ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .sipala-legend-count {
+            font-weight: 700;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+        }
+        .sipala-legend-pct {
+            width: 46px;
+            text-align: right;
+            font-size: 12px;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Vertical Bar Chart */
+        .sipala-vbar-stage {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            gap: 12px;
+            width: 100%;
+            height: 182px;
+            padding-top: 10px;
+        }
+        .sipala-vbar-col {
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            cursor: pointer;
+            padding: 6px 4px;
+            border-radius: 10px;
+            transition: background 0.15s ease, opacity 0.2s ease;
+        }
+        .sipala-vbar-col:hover,
+        .sipala-vbar-col.is-active {
+            background: var(--surface-alt);
+        }
+        .sipala-vbar-col.is-dimmed {
+            opacity: 0.42;
+        }
+        .sipala-vbar-val {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 5px;
+            font-variant-numeric: tabular-nums;
+        }
+        .sipala-vbar-track {
+            width: 100%;
+            max-width: 38px;
+            flex: 1;
+            background: var(--sunken, #F1EEE4);
+            border-radius: 8px 8px 4px 4px;
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+        }
+        .sipala-vbar-fill {
+            width: 100%;
+            border-radius: 8px 8px 4px 4px;
+            transition: height 0.35s ease;
+        }
+        .sipala-vbar-pct {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 5px;
+            font-variant-numeric: tabular-nums;
+        }
+        .sipala-vbar-label {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-top: 2px;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: center;
+        }
+
+        /* Report export buttons */
+        .report-btn-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .btn-report {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--ink);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-decoration: none;
+        }
+        .btn-report:hover {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+        .btn-report-pdf i { color: #D8463B; }
+        .btn-report-csv i { color: #1E9E63; }
+
+        /* =============================================
+           TICKET DETAIL 2-COLUMN LAYOUT (ADMIN & STAFF)
+           ============================================= */
+        .ticket-detail-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            align-items: stretch;
+        }
+
+        .ticket-detail-main,
+        .ticket-detail-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            min-width: 0;
+        }
+
+        .ticket-detail-main > .card,
+        .ticket-detail-sidebar > .card {
+            margin-bottom: 0 !important;
+        }
+
+        .ticket-chat-slot {
+            flex: 1 1 auto;
+            min-height: 360px;
+            position: relative;
+        }
+
+        .ticket-chat-card {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ticket-chat-card > .card-header {
+            flex-shrink: 0;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .ticket-chat-body {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ticket-chat-messages {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        .ticket-chat-messages > div {
+            flex-shrink: 0;
+        }
+
+        .ticket-chat-empty {
+            margin: auto;
+            text-align: center;
+            color: var(--gray-400);
+            padding: 24px;
+            font-size: 14px;
+        }
+
+        .ticket-chat-form {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line-subtle);
+            flex-shrink: 0;
+        }
+
+        .ticket-chat-form .form-control {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .ticket-chat-locked {
+            margin-top: 16px;
+            padding: 12px 14px;
+            background: var(--surface-alt);
+            border: 1px solid var(--gray-200);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--gray-500);
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 960px) {
+            .ticket-detail-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .ticket-chat-slot {
+                position: static;
+                min-height: 0;
+            }
+
+            .ticket-chat-card {
+                position: static;
+                inset: auto;
+            }
+
+            .ticket-chat-messages {
+                max-height: 400px;
+            }
+        }
     </style>
     @stack('styles')
 </head>
@@ -1545,90 +1981,140 @@
                             $notifCount = 0;
                             $allTicketsUrl = route('dashboard');
 
+                            $resolveStatusStyle = function (string $statusName): array {
+                                return match ($statusName) {
+                                    \App\Models\Status::SELESAI => [
+                                        'label' => 'Selesai',
+                                        'icon' => 'fas fa-check-circle',
+                                        'bg' => '#DCFCE7',
+                                        'color' => '#16A34A',
+                                        'note_user' => 'Pengaduan telah selesai ditangani',
+                                        'note_staff' => 'Penanganan tiket telah diselesaikan',
+                                    ],
+                                    \App\Models\Status::DIPROSES => [
+                                        'label' => 'Diproses',
+                                        'icon' => 'fas fa-sync-alt',
+                                        'bg' => '#DBEAFE',
+                                        'color' => '#2563EB',
+                                        'note_user' => 'Pengaduan sedang dikerjakan oleh petugas',
+                                        'note_staff' => 'Tiket sedang dalam tahap pengerjaan',
+                                    ],
+                                    \App\Models\Status::DIVERIFIKASI => [
+                                        'label' => 'Diverifikasi',
+                                        'icon' => 'fas fa-clipboard-check',
+                                        'bg' => '#EDE9FE',
+                                        'color' => '#7C3AED',
+                                        'note_user' => 'Berkas pengaduan telah diverifikasi Admin',
+                                        'note_staff' => 'Tiket telah diverifikasi & siap ditindaklanjuti',
+                                    ],
+                                    \App\Models\Status::DITOLAK => [
+                                        'label' => 'Ditolak',
+                                        'icon' => 'fas fa-times-circle',
+                                        'bg' => '#FEE2E2',
+                                        'color' => '#DC2626',
+                                        'note_user' => 'Pengaduan ditolak — cek alasan penolakan',
+                                        'note_staff' => 'Pengaduan ditolak',
+                                    ],
+                                    default => [
+                                        'label' => 'Diajukan',
+                                        'icon' => 'fas fa-paper-plane',
+                                        'bg' => '#FEF3C7',
+                                        'color' => '#D97706',
+                                        'note_user' => 'Pengaduan berhasil diajukan & menunggu verifikasi',
+                                        'note_staff' => 'Pengaduan baru diajukan oleh pemohon',
+                                    ],
+                                };
+                            };
+
                             if ($authUser) {
                                 if ($authUser->isEndUser()) {
                                     $allTicketsUrl = route('user.tickets.index');
-                                    $userTickets = \App\Models\Ticket::with(['status', 'service'])
+                                    // Ambil seluruh tiket user beserta riwayat perubahan statusnya agar setiap status punya notifikasi
+                                    $userTickets = \App\Models\Ticket::with(['status', 'service', 'statusHistories.toStatus'])
                                         ->where('user_id', $authUser->id)
                                         ->latest('updated_at')
-                                        ->take(5)
+                                        ->take(8)
                                         ->get();
 
+                                    $events = collect();
                                     foreach ($userTickets as $t) {
-                                        $statusName = $t->status->name ?? '';
-                                        $isNew = in_array($statusName, [\App\Models\Status::DIPROSES, \App\Models\Status::SELESAI, \App\Models\Status::DIVERIFIKASI]);
-                                        
-                                        $icon = match($statusName) {
-                                            'SELESAI' => 'fas fa-check-circle',
-                                            'DIPROSES' => 'fas fa-sync-alt',
-                                            'DIVERIFIKASI' => 'fas fa-clipboard-check',
-                                            'DITOLAK' => 'fas fa-times-circle',
-                                            default => 'fas fa-ticket-alt',
-                                        };
-                                        $iconBg = match($statusName) {
-                                            'SELESAI' => '#DCFCE7',
-                                            'DIPROSES' => '#DBEAFE',
-                                            'DIVERIFIKASI' => '#EDE9FE',
-                                            'DITOLAK' => '#FEE2E2',
-                                            default => 'var(--primary-soft)',
-                                        };
-                                        $iconColor = match($statusName) {
-                                            'SELESAI' => '#16A34A',
-                                            'DIPROSES' => '#2563EB',
-                                            'DIVERIFIKASI' => '#7C3AED',
-                                            'DITOLAK' => '#DC2626',
-                                            default => 'var(--primary)',
-                                        };
+                                        if ($t->statusHistories && $t->statusHistories->isNotEmpty()) {
+                                            foreach ($t->statusHistories as $hist) {
+                                                $stName = $hist->toStatus?->name ?? ($t->status?->name ?? \App\Models\Status::DIAJUKAN);
+                                                $events->push([
+                                                    'id' => "u{$authUser->id}_t{$t->id}_h{$hist->id}_{$stName}",
+                                                    'ticket' => $t,
+                                                    'status_name' => $stName,
+                                                    'custom_note' => $hist->note,
+                                                    'timestamp' => $hist->created_at ?? $t->updated_at,
+                                                ]);
+                                            }
+                                        } else {
+                                            $stName = $t->status?->name ?? \App\Models\Status::DIAJUKAN;
+                                            $events->push([
+                                                'id' => "u{$authUser->id}_t{$t->id}_s_{$stName}",
+                                                'ticket' => $t,
+                                                'status_name' => $stName,
+                                                'custom_note' => null,
+                                                'timestamp' => $t->updated_at ?? $t->created_at,
+                                            ]);
+                                        }
+                                    }
 
+                                    foreach ($events->sortByDesc('timestamp')->take(8) as $ev) {
+                                        $t = $ev['ticket'];
+                                        $stStyle = $resolveStatusStyle($ev['status_name']);
                                         $notifItems[] = [
-                                            'title' => $t->ticket_number . ' — ' . ($t->status->label ?? 'Status Diperbarui'),
-                                            'desc' => $t->subject,
-                                            'time' => $t->updated_at ? $t->updated_at->diffForHumans() : 'Baru saja',
+                                            'id' => $ev['id'],
+                                            'title' => $t->ticket_number,
+                                            'status_label' => $stStyle['label'],
+                                            'desc' => $t->subject . ' — ' . ($ev['custom_note'] ?: $stStyle['note_user']),
+                                            'time' => $ev['timestamp'] ? $ev['timestamp']->diffForHumans() : 'Baru saja',
                                             'url' => route('user.tickets.show', $t),
-                                            'is_new' => $isNew,
-                                            'icon' => $icon,
-                                            'icon_bg' => $iconBg,
-                                            'icon_color' => $iconColor,
+                                            'icon' => $stStyle['icon'],
+                                            'icon_bg' => $stStyle['bg'],
+                                            'icon_color' => $stStyle['color'],
                                         ];
                                     }
-                                    $notifCount = \App\Models\Ticket::where('user_id', $authUser->id)
-                                        ->whereHas('status', fn($q) => $q->whereIn('name', [\App\Models\Status::DIPROSES, \App\Models\Status::SELESAI]))
-                                        ->count();
+                                    $notifCount = count($notifItems);
 
                                 } elseif ($authUser->isStaff()) {
                                     $allTicketsUrl = route('staff.tickets.index');
                                     $staffTickets = \App\Models\Ticket::assignedTo($authUser->id)
-                                        ->with(['status', 'service', 'user'])
+                                        ->with(['status', 'service', 'user', 'statusHistories.toStatus'])
                                         ->latest('updated_at')
-                                        ->take(5)
+                                        ->take(8)
                                         ->get();
 
                                     foreach ($staffTickets as $t) {
+                                        $stName = $t->status?->name ?? \App\Models\Status::DIAJUKAN;
+                                        $stStyle = $resolveStatusStyle($stName);
+                                        $ts = $t->updated_at ? $t->updated_at->timestamp : 0;
                                         $notifItems[] = [
-                                            'title' => 'Tiket: ' . $t->ticket_number,
-                                            'desc' => $t->subject . ' (' . ($t->user->nama ?? 'Pemohon') . ')',
+                                            'id' => "staff{$authUser->id}_t{$t->id}_{$stName}_{$ts}",
+                                            'title' => $t->ticket_number,
+                                            'status_label' => $stStyle['label'],
+                                            'desc' => $t->subject . ' (' . ($t->user?->nama ?? 'Pemohon') . ') — ' . $stStyle['note_staff'],
                                             'time' => $t->updated_at ? $t->updated_at->diffForHumans() : 'Baru saja',
                                             'url' => route('staff.tickets.show', $t),
-                                            'is_new' => $t->status->name === \App\Models\Status::DIPROSES,
-                                            'icon' => 'fas fa-user-check',
-                                            'icon_bg' => '#DBEAFE',
-                                            'icon_color' => '#2563EB',
+                                            'icon' => $stStyle['icon'],
+                                            'icon_bg' => $stStyle['bg'],
+                                            'icon_color' => $stStyle['color'],
                                         ];
                                     }
-                                    $notifCount = \App\Models\Ticket::assignedTo($authUser->id)
-                                        ->whereHas('status', fn($q) => $q->whereIn('name', [\App\Models\Status::DIPROSES, \App\Models\Status::DIVERIFIKASI]))
-                                        ->count();
+                                    $notifCount = count($notifItems);
 
-                                } else { // Admin
+                                } else { // Admin & Super Admin
                                     $allTicketsUrl = route('admin.tickets.index');
                                     $pendingAlumniNotif = \App\Models\AlumniRegistration::pending()->count();
                                     if ($pendingAlumniNotif > 0) {
                                         $notifItems[] = [
+                                            'id' => "admin_alumni_pending_{$pendingAlumniNotif}",
                                             'title' => 'Verifikasi Akun Alumni',
-                                            'desc' => "{$pendingAlumniNotif} pengajuan pendaftaran alumni menunggu konfirmasi Admin",
+                                            'status_label' => "{$pendingAlumniNotif} Pending",
+                                            'desc' => "{$pendingAlumniNotif} pengajuan pendaftaran alumni menunggu verifikasi Admin",
                                             'time' => 'Menunggu',
                                             'url' => route('admin.alumni.index'),
-                                            'is_new' => true,
                                             'icon' => 'fas fa-user-graduate',
                                             'icon_bg' => '#E2EFE7',
                                             'icon_color' => '#0A5E3D',
@@ -1636,63 +2122,77 @@
                                     }
 
                                     $adminTickets = \App\Models\Ticket::with(['status', 'service', 'user'])
-                                        ->latest('created_at')
-                                        ->take(5)
+                                        ->latest('updated_at')
+                                        ->take(7)
                                         ->get();
 
                                     foreach ($adminTickets as $t) {
+                                        $stName = $t->status?->name ?? \App\Models\Status::DIAJUKAN;
+                                        $stStyle = $resolveStatusStyle($stName);
+                                        $ts = $t->updated_at ? $t->updated_at->timestamp : 0;
                                         $notifItems[] = [
-                                            'title' => 'Tiket Masuk: ' . $t->ticket_number,
-                                            'desc' => $t->subject . ' oleh ' . ($t->user->nama ?? 'Pengguna'),
-                                            'time' => $t->created_at ? $t->created_at->diffForHumans() : 'Baru saja',
+                                            'id' => "adm_t{$t->id}_{$stName}_{$ts}",
+                                            'title' => $t->ticket_number,
+                                            'status_label' => $stStyle['label'],
+                                            'desc' => $t->subject . ' (' . ($t->user?->nama ?? 'Pengguna') . ')',
+                                            'time' => $t->updated_at ? $t->updated_at->diffForHumans() : 'Baru saja',
                                             'url' => route('admin.tickets.show', $t),
-                                            'is_new' => $t->status->name === \App\Models\Status::DIAJUKAN,
-                                            'icon' => 'fas fa-inbox',
-                                            'icon_bg' => '#FEF3C7',
-                                            'icon_color' => '#D97706',
+                                            'icon' => $stStyle['icon'],
+                                            'icon_bg' => $stStyle['bg'],
+                                            'icon_color' => $stStyle['color'],
                                         ];
                                     }
-                                    $notifCount = \App\Models\Ticket::whereHas('status', fn($q) => $q->where('name', \App\Models\Status::DIAJUKAN))->count() + $pendingAlumniNotif;
+                                    $notifCount = count($notifItems);
                                 }
                             }
                         @endphp
 
-                        <div class="notif-dropdown-wrapper">
-                            <button type="button" class="notif-btn" id="notifDropdownBtn" onclick="toggleNotifDropdown(event)" aria-label="Notifikasi Layanan" title="Notifikasi Layanan">
-                                <i class="fas fa-bell"></i>
-                                @if($notifCount > 0)
-                                    <span class="notif-badge">{{ $notifCount }}</span>
-                                @endif
+                        <div class="notif-dropdown-wrapper" data-notif-storage-key="sipala_notif_read_u{{ $authUser?->id ?? 0 }}">
+                            <button type="button" class="notif-btn {{ $notifCount > 0 ? 'has-unread' : '' }}" id="notifDropdownBtn" onclick="toggleNotifDropdown(event)" aria-label="Notifikasi Layanan" title="Notifikasi Layanan">
+                                <i class="far fa-bell"></i>
+                                <span class="notif-badge" id="notifBadge" style="{{ $notifCount > 0 ? '' : 'display: none;' }}">{{ $notifCount }}</span>
                             </button>
 
                             <!-- Notification Dropdown Menu -->
                             <div class="notif-dropdown-menu" id="notifDropdownMenu">
                                 <div class="notif-header">
                                     <div style="display: flex; align-items: center; gap: 8px;">
-                                        <i class="fas fa-bell" style="color: #D4A843;"></i>
-                                        <h4 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--ink);">Notifikasi Layanan</h4>
+                                        <h4 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--ink);">Notifikasi</h4>
+                                        <span class="notif-pill" id="notifUnreadPill" style="{{ $notifCount > 0 ? '' : 'display: none;' }}">{{ $notifCount }} belum dibaca</span>
                                     </div>
-                                    @if($notifCount > 0)
-                                        <span class="notif-pill">{{ $notifCount }} Aktif</span>
+                                    @if(count($notifItems) > 0)
+                                        <button type="button" class="notif-mark-read-btn" id="markAllNotifsBtn" onclick="markAllNotifsRead(event)">
+                                            Tandai dibaca
+                                        </button>
                                     @endif
                                 </div>
 
-                                <div class="notif-body">
+                                <div class="notif-body" id="notifListBody">
                                     @forelse($notifItems as $item)
-                                        <a href="{{ $item['url'] }}" class="notif-item {{ $item['is_new'] ? 'unread' : '' }}">
+                                        <a href="{{ $item['url'] }}"
+                                           class="notif-item unread"
+                                           data-notif-id="{{ $item['id'] }}"
+                                           data-notif-url="{{ $item['url'] }}"
+                                           onclick="markNotifItemRead(this.dataset.notifId)">
                                             <div class="notif-item-icon" style="background: {{ $item['icon_bg'] }}; color: {{ $item['icon_color'] }};">
                                                 <i class="{{ $item['icon'] }}"></i>
                                             </div>
                                             <div class="notif-item-text">
-                                                <div class="notif-item-title">{{ $item['title'] }}</div>
+                                                <div class="notif-item-title">
+                                                    {{ $item['title'] }}
+                                                    <span class="notif-status-tag" style="background: {{ $item['icon_bg'] }}; color: {{ $item['icon_color'] }};">
+                                                        {{ $item['status_label'] }}
+                                                    </span>
+                                                </div>
                                                 <div class="notif-item-desc">{{ $item['desc'] }}</div>
                                                 <div class="notif-item-time"><i class="far fa-clock"></i> {{ $item['time'] }}</div>
                                             </div>
+                                            <span class="notif-unread-dot" title="Belum dibaca"></span>
                                         </a>
                                     @empty
                                         <div class="notif-empty">
-                                            <i class="far fa-bell-slash" style="font-size: 28px; color: var(--gray-400); margin-bottom: 8px; display: block;"></i>
-                                            <p style="margin: 0; font-size: 13px; color: var(--muted);">Tidak ada notifikasi saat ini.</p>
+                                            <i class="far fa-bell-slash" style="font-size: 26px; color: var(--gray-400); margin-bottom: 8px; display: block;"></i>
+                                            <p style="margin: 0; font-size: 13px; color: var(--muted);">Belum ada notifikasi status tiket.</p>
                                         </div>
                                     @endforelse
                                 </div>
@@ -1719,6 +2219,28 @@
                         <div class="alert alert-danger">
                             <i class="fas fa-exclamation-circle"></i>
                             {{ session('error') }}
+                        </div>
+                    @elseif(request()->query('upload_error') === 'too_large')
+                        @php
+                            $rawSize = request()->query('size');
+                            $rawLimit = request()->query('limit');
+                            $sizeLabel = is_numeric($rawSize) ? number_format((float) $rawSize, 1, ',', '.') . ' MB' : null;
+                            $limitNum = is_numeric($rawLimit) ? (float) $rawLimit : 40.0;
+                            $limitLabel = fmod($limitNum, 1.0) === 0.0
+                                ? number_format($limitNum, 0, ',', '.') . ' MB'
+                                : number_format($limitNum, 1, ',', '.') . ' MB';
+                        @endphp
+                        <div class="alert alert-danger" role="alert">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <div>
+                                <strong>Gagal Mengunggah Berkas:</strong>
+                                @if($sizeLabel)
+                                    Total ukuran berkas yang dikirim (<strong>{{ $sizeLabel }}</strong>) melebihi batas maksimal server (<strong>{{ $limitLabel }}</strong>).
+                                @else
+                                    Total ukuran berkas melebihi batas maksimal server (<strong>{{ $limitLabel }}</strong>).
+                                @endif
+                                Dilarang mengunggah berkas selain format yang tertera pada keterangan dan pastikan ukuran tiap berkas tidak melebihi batas maksimal (MB).
+                            </div>
                         </div>
                     @endif
 
@@ -1820,7 +2342,98 @@
             document.getElementById('sidebarOverlay').classList.remove('active');
         }
 
-        // Topbar Notification Dropdown
+        // Topbar Notification Dropdown & Read Tracking
+        function getNotifStorageKey() {
+            const wrapper = document.querySelector('.notif-dropdown-wrapper');
+            return (wrapper && wrapper.dataset.notifStorageKey) ? wrapper.dataset.notifStorageKey : 'sipala_notif_read';
+        }
+
+        function getReadNotifSet() {
+            try {
+                const raw = localStorage.getItem(getNotifStorageKey());
+                const arr = raw ? JSON.parse(raw) : [];
+                return new Set(Array.isArray(arr) ? arr : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function saveReadNotifSet(readSet) {
+            try {
+                const arr = Array.from(readSet).slice(-150);
+                localStorage.setItem(getNotifStorageKey(), JSON.stringify(arr));
+            } catch (e) {}
+        }
+
+        function syncNotifReadState() {
+            const readSet = getReadNotifSet();
+            const currentUrl = window.location.href.split('?')[0].split('#')[0];
+            let changed = false;
+            let unreadCount = 0;
+
+            document.querySelectorAll('.notif-item[data-notif-id]').forEach(function (item) {
+                const id = item.dataset.notifId;
+                const itemUrl = (item.dataset.notifUrl || '').split('?')[0];
+
+                // Otomatis tandai dibaca jika pengguna sedang membuka halaman detail tiket tersebut
+                if (itemUrl && itemUrl === currentUrl && !readSet.has(id)) {
+                    readSet.add(id);
+                    changed = true;
+                }
+
+                if (readSet.has(id)) {
+                    item.classList.remove('unread');
+                } else {
+                    item.classList.add('unread');
+                    unreadCount++;
+                }
+            });
+
+            if (changed) {
+                saveReadNotifSet(readSet);
+            }
+
+            const badge = document.getElementById('notifBadge');
+            const pill = document.getElementById('notifUnreadPill');
+            const btn = document.getElementById('notifDropdownBtn');
+            const markBtn = document.getElementById('markAllNotifsBtn');
+
+            if (badge) {
+                badge.textContent = unreadCount;
+                badge.style.display = unreadCount > 0 ? 'flex' : 'none';
+            }
+            if (pill) {
+                pill.textContent = unreadCount + ' belum dibaca';
+                pill.style.display = unreadCount > 0 ? 'inline-block' : 'none';
+            }
+            if (btn) {
+                btn.classList.toggle('has-unread', unreadCount > 0);
+            }
+            if (markBtn) {
+                markBtn.style.display = unreadCount > 0 ? 'inline-block' : 'none';
+            }
+        }
+
+        function markNotifItemRead(notifId) {
+            if (!notifId) return;
+            const readSet = getReadNotifSet();
+            readSet.add(notifId);
+            saveReadNotifSet(readSet);
+            syncNotifReadState();
+        }
+
+        function markAllNotifsRead(event) {
+            if (event) event.stopPropagation();
+            const readSet = getReadNotifSet();
+            document.querySelectorAll('.notif-item[data-notif-id]').forEach(function (item) {
+                if (item.dataset.notifId) {
+                    readSet.add(item.dataset.notifId);
+                }
+            });
+            saveReadNotifSet(readSet);
+            syncNotifReadState();
+        }
+
         function toggleNotifDropdown(event) {
             event.stopPropagation();
             const menu = document.getElementById('notifDropdownMenu');
@@ -1828,6 +2441,12 @@
                 menu.classList.toggle('show');
             }
         }
+        document.addEventListener('DOMContentLoaded', function() {
+            syncNotifReadState();
+            document.querySelectorAll('.ticket-chat-messages').forEach(function(el) {
+                el.scrollTop = el.scrollHeight;
+            });
+        });
         document.addEventListener('click', function(e) {
             const wrapper = document.querySelector('.notif-dropdown-wrapper');
             const menu = document.getElementById('notifDropdownMenu');

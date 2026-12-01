@@ -128,7 +128,8 @@
                                             <i class="fas fa-key"></i> Reset Sandi
                                         </button>
                                         <form method="POST" action="{{ route('admin.alumni.accounts.toggle', $alumni) }}"
-                                              onsubmit="return confirm('{{ $alumni->is_active ? 'Nonaktifkan' : 'Aktifkan' }} akun alumni {{ addslashes($alumni->nama) }}?');">
+                                              data-confirm="{{ ($alumni->is_active ? 'Nonaktifkan' : 'Aktifkan') . ' akun alumni ' . $alumni->nama . '?' }}"
+                                              onsubmit="return confirm(this.dataset.confirm);">
                                             @csrf
                                             @method('PATCH')
                                             <button type="submit" class="btn btn-sm {{ $alumni->is_active ? 'btn-danger' : 'btn-success' }}">
@@ -211,7 +212,7 @@
                                         @endif
                                     </div>
                                     <div style="font-size: 12px; color: var(--muted);">
-                                        Daftar: {{ $reg->created_at->translatedFormat('d M Y, H:i') }}
+                                        Daftar: {{ $reg->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}
                                     </div>
                                     @if($reg->reviewed_at)
                                         <div style="font-size: 12px; color: var(--muted);">
@@ -231,7 +232,8 @@
                                     @if($reg->isPending())
                                         <div style="display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: center;">
                                             <form method="POST" action="{{ route('admin.alumni.approve', $reg) }}"
-                                                  onsubmit="return confirm('{{ $isStudentUpgrade ? 'Setujui & upgrade akun mahasiswa NIM ' . $reg->nim . ' menjadi Alumni?' : 'Setujui dan aktifkan akun alumni ' . addslashes($reg->nama) . '?' }}');">
+                                                  data-confirm="{{ $isStudentUpgrade ? 'Setujui & upgrade akun mahasiswa NIM ' . $reg->nim . ' menjadi Alumni?' : 'Setujui dan aktifkan akun alumni ' . $reg->nama . '?' }}"
+                                                  onsubmit="return confirm(this.dataset.confirm);">
                                                 @csrf
                                                 <button type="submit" class="btn btn-sm btn-success">
                                                     <i class="fas fa-check"></i> Setujui

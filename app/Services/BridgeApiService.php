@@ -24,8 +24,8 @@ class BridgeApiService
 
     public function __construct()
     {
-        $this->baseUrl = rtrim(config('services.bridge.base_url'), '/');
-        $this->timeout = (int) config('services.bridge.timeout', 15);
+        $this->baseUrl = rtrim((string) config('services.bridge.base_url', ''), '/');
+        $this->timeout = max(1, (int) config('services.bridge.timeout', 15));
         $this->v1Token = (string) config('services.bridge.v1_token', '');
     }
 
@@ -39,7 +39,8 @@ class BridgeApiService
     public function authenticate(string $username, string $password): array
     {
         try {
-            $response = Http::timeout($this->timeout)
+            $response = Http::connectTimeout(min(5, $this->timeout))
+                ->timeout($this->timeout)
                 ->accept('application/json')
                 ->asForm()
                 ->post("{$this->baseUrl}/api/v2/portal/login", [
@@ -49,9 +50,11 @@ class BridgeApiService
 
             if ($response->successful()) {
                 $data = $response->json();
+                $statusFlag = data_get($data, 'status');
+                $hasToken = !empty(data_get($data, 'data.token')) || !empty(data_get($data, 'token'));
 
-                // Pastikan payload JSON menyatakan status=true dan memiliki token
-                if (is_array($data) && data_get($data, 'status') !== false) {
+                // Pastikan payload JSON tidak menandai status gagal dan membawa token autentikasi
+                if (is_array($data) && $statusFlag !== false && $statusFlag !== 'false' && $statusFlag !== 0 && $hasToken) {
                     Log::info('Bridge API login berhasil', ['username' => $username]);
                     return [
                         'success' => true,
@@ -72,7 +75,6 @@ class BridgeApiService
             Log::warning('Bridge API login ditolak/gagal', [
                 'username' => $username,
                 'status'   => $statusCode,
-                'body'     => $response->body(),
             ]);
 
             // HTTP 400, 401, 403, 404, 422: Kredensial salah / ditolak oleh portal kampus
@@ -113,7 +115,7 @@ class BridgeApiService
             return [
                 'success'    => false,
                 'error_type' => 'CONNECTION_ERROR',
-                'message'    => $e->getMessage(),
+                'message'    => 'Layanan autentikasi portal kampus mengalami gangguan koneksi.',
             ];
         }
     }
@@ -151,7 +153,6 @@ class BridgeApiService
 
             Log::warning('Bridge API get profil gagal', [
                 'status' => $response->status(),
-                'body'   => $response->body(),
             ]);
 
             return null;
@@ -237,14 +238,16 @@ class BridgeApiService
         }
 
         try {
-            $response = Http::timeout($this->timeout)
+            $response = Http::connectTimeout(min(5, $this->timeout))
+                ->timeout($this->timeout)
                 ->accept('application/json')
                 ->withToken($this->v1Token)
                 ->get("{$this->baseUrl}{$path}", $query);
 
             if ($response->successful()) {
                 $json = $response->json();
-                if (is_array($json) && data_get($json, 'status') !== false) {
+                $statusFlag = data_get($json, 'status');
+                if (is_array($json) && !in_array($statusFlag, [false, 'false', 'error', 0, '0'], true)) {
                     return data_get($json, 'data', $json);
                 }
             }

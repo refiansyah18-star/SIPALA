@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Services\NotificationService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 class SendRatingReminders extends Command
 {
@@ -31,7 +32,10 @@ class SendRatingReminders extends Command
         $days = max(1, (int) $this->option('days'));
         $force = (bool) $this->option('force');
 
-        $sentCount = $notificationService->sendDueRatingReminders($days, $force);
+        $sentCount = 0;
+        Cache::lock('sipala_rating_reminder_dispatch', 120)->get(function () use ($notificationService, $days, $force, &$sentCount) {
+            $sentCount = $notificationService->sendDueRatingReminders($days, $force);
+        });
 
         $this->info("Pengingat rating selesai diproses. Total email terkirim: {$sentCount}.");
 

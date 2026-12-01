@@ -84,7 +84,11 @@ class ServiceFieldController extends Controller
             return redirect()->route('admin.services.edit', $service)->with('error', 'Field tidak dapat dihapus karena sudah memiliki data dari tiket yang diajukan.');
         }
 
-        $field->delete();
+        try {
+            $field->delete();
+        } catch (\Illuminate\Database\QueryException $e) {
+            return redirect()->route('admin.services.edit', $service)->with('error', 'Field tidak dapat dihapus karena sudah digunakan pada tiket yang ada.');
+        }
 
         return redirect()->route('admin.services.edit', $service)->with('success', 'Custom field berhasil dihapus.');
     }

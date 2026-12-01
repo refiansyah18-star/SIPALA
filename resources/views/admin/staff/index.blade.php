@@ -20,18 +20,22 @@
     </div>
 
     <!-- Filter & Pencarian -->
+    @php
+        $qSearch = is_scalar(request('search')) ? (string) request('search') : '';
+        $qServiceId = is_scalar(request('service_id')) ? (string) request('service_id') : '';
+    @endphp
     <div class="card" style="margin-bottom: 24px; padding: 16px 20px;">
         <form method="GET" action="{{ route('admin.staff.index') }}" style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
             <div style="flex: 1; min-width: 240px; position: relative;">
                 <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gray-400);"></i>
                 <input type="text" name="search" class="form-control" style="padding-left: 36px;" 
-                    placeholder="Cari berdasarkan nama, email, atau NIP/NIK..." value="{{ request('search') }}">
+                    placeholder="Cari berdasarkan nama, email, atau NIP/NIK..." value="{{ $qSearch }}">
             </div>
             <div style="min-width: 220px;">
                 <select name="service_id" class="form-control" onchange="this.form.submit()">
                     <option value="">-- Semua Spesialisasi Layanan --</option>
                     @foreach($services as $srv)
-                        <option value="{{ $srv->id }}" {{ request('service_id') == $srv->id ? 'selected' : '' }}>
+                        <option value="{{ $srv->id }}" {{ $qServiceId === (string) $srv->id ? 'selected' : '' }}>
                             {{ $srv->name }}
                         </option>
                     @endforeach
@@ -40,7 +44,7 @@
             <button type="submit" class="btn btn-primary" style="padding: 9px 18px;">
                 <i class="fas fa-filter"></i> Filter
             </button>
-            @if(request()->hasAny(['search', 'service_id']))
+            @if($qSearch !== '' || $qServiceId !== '')
                 <a href="{{ route('admin.staff.index') }}" class="btn btn-outline" style="padding: 9px 18px;">
                     <i class="fas fa-times"></i> Reset
                 </a>

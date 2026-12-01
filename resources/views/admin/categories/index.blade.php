@@ -53,8 +53,9 @@
                             @endif
                         </td>
                         <td style="text-align: center;">
-                            <button type="button" class="btn btn-sm btn-outline" style="padding: 4px 8px;" title="Edit" 
-                                onclick="openEditModal({{ $category->toJson() }})">
+                            <button type="button" class="btn btn-sm btn-outline" style="padding: 4px 8px;" title="Edit"
+                                data-update-url="{{ route('admin.categories.update', $category) }}"
+                                onclick="openEditModal(this, @js(['id' => $category->id, 'name' => $category->name, 'description' => $category->description, 'icon' => $category->icon, 'sort_order' => $category->sort_order, 'is_active' => (bool) $category->is_active]))">
                                 <i class="fas fa-edit"></i>
                             </button>
                             
@@ -244,7 +245,7 @@
     function openCreateModal() {
         title.innerText = 'Tambah Kategori';
         form.action = '{{ route("admin.categories.store") }}';
-        methodContainer.innerHTML = '';
+        methodContainer.replaceChildren();
         btnSubmit.innerText = 'Simpan Kategori';
         
         document.getElementById('cat_name').value = '';
@@ -257,10 +258,14 @@
         modal.style.display = 'flex';
     }
     
-    function openEditModal(category) {
+    function openEditModal(btn, category) {
         title.innerText = 'Edit Kategori';
-        form.action = '/admin/categories/' + category.id;
-        methodContainer.innerHTML = '<input type="hidden" name="_method" value="PUT">';
+        form.action = btn.dataset.updateUrl || '';
+        const methodInput = document.createElement('input');
+        methodInput.type = 'hidden';
+        methodInput.name = '_method';
+        methodInput.value = 'PUT';
+        methodContainer.replaceChildren(methodInput);
         btnSubmit.innerText = 'Update Kategori';
         
         const iconVal = normalizeIconClient(category.icon || 'folder');

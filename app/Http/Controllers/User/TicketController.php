@@ -28,17 +28,38 @@ class TicketController extends Controller
     {
         $user = auth()->user();
         $query = Ticket::byUser($user->id)
-            ->with(['service.category', 'status'])
+            ->with(['service.category', 'category', 'status'])
             ->latest('created_at');
 
-        if ($request->filled('status')) {
-            $query->whereHas('status', fn($q) => $q->where('name', $request->status));
+        $status = $this->scalarStringInput($request, 'status');
+        if ($status !== '') {
+            $query->whereHas('status', fn($q) => $q->where('name', $status));
+        }
+
+        $categoryId = $this->scalarStringInput($request, 'category_id');
+        if ($categoryId !== '' && ctype_digit($categoryId)) {
+            $query->where('category_id', (int) $categoryId);
+        }
+
+        $search = $this->scalarStringInput($request, 'search');
+        if ($search !== '') {
+            $cleanCode = strtoupper(ltrim($search, '#'));
+            $query->where(function ($q) use ($search, $cleanCode) {
+                $q->where('ticket_number', 'like', "%{$cleanCode}%")
+                  ->orWhere('subject', 'like', "%{$search}%")
+                  ->orWhereHas('service', fn($sq) => $sq->where('name', 'like', "%{$search}%"))
+                  ->orWhereHas('category', fn($cq) => $cq->where('name', 'like', "%{$search}%"));
+            });
         }
 
         $tickets = $query->paginate(10)->withQueryString();
         $statuses = Status::ordered()->get();
+        $categories = Category::active()
+            ->whereHas('tickets', fn($q) => $q->where('user_id', $user->id))
+            ->orderBy('name')
+            ->get();
 
-        return view('user.tickets.index', compact('tickets', 'statuses'));
+        return view('user.tickets.index', compact('tickets', 'statuses', 'categories'));
     }
 
     /**
@@ -112,13 +133,25 @@ class TicketController extends Controller
             }
 
             // Validasi tipe data jika ada isinya
-            if (!is_null($val) && $val !== '') {
-                if ($field->field_type === 'number' && !is_numeric($val)) {
+            if (!is_null($val) && $val !== '' && $val !== []) {
+                if ($field->field_type === 'checkbox') {
+                    $selected = is_array($val) ? $val : [$val];
+                    if (is_array($field->options) && !empty($field->options)) {
+                        foreach ($selected as $optVal) {
+                            if (!is_scalar($optVal) || !in_array((string) $optVal, $field->options, true)) {
+                                $validationErrors[$fieldKey] = ["Pilihan untuk '{$field->label}' tidak valid."];
+                                break;
+                            }
+                        }
+                    }
+                } elseif (!is_scalar($val)) {
+                    $validationErrors[$fieldKey] = ["Format isian '{$field->label}' tidak valid."];
+                } elseif ($field->field_type === 'number' && !is_numeric($val)) {
                     $validationErrors[$fieldKey] = ["Form '{$field->label}' harus berupa angka."];
                 } elseif ($field->field_type === 'date' && !strtotime((string) $val)) {
                     $validationErrors[$fieldKey] = ["Form '{$field->label}' harus berupa format tanggal yang valid."];
-                } elseif (in_array($field->field_type, ['select', 'radio']) && is_array($field->options) && !empty($field->options)) {
-                    if (!in_array($val, $field->options, true)) {
+                } elseif (in_array($field->field_type, ['select', 'radio'], true) && is_array($field->options) && !empty($field->options)) {
+                    if (!in_array((string) $val, $field->options, true)) {
                         $validationErrors[$fieldKey] = ["Pilihan untuk '{$field->label}' tidak valid."];
                     }
                 }
@@ -174,52 +207,76 @@ class TicketController extends Controller
                     $allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png'];
                 }
 
+                $allowedUpper = strtoupper(implode(', ', $allowedExtensions));
+                $limitText = $req->max_file_size
+                    ? ($req->max_file_size >= 1024
+                        ? rtrim(rtrim(number_format($req->max_file_size / 1024, 1, ',', '.'), '0'), ',') . ' MB'
+                        : $req->max_file_size . ' KB')
+                    : '5 MB';
+
                 foreach ($reqFiles as $file) {
                     if (!$file || !$file->isValid()) {
-                        $validationErrors[$reqKey] = ["Berkas untuk '{$req->name}' gagal diunggah atau rusak."];
+                        $errCode = $file ? $file->getError() : UPLOAD_ERR_NO_FILE;
+                        if (in_array($errCode, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+                            $validationErrors[$reqKey][] = "Ukuran berkas '{$file->getClientOriginalName()}' melebihi batas maksimal yang diizinkan ({$limitText}).";
+                        } else {
+                            $validationErrors[$reqKey][] = "Berkas untuk '{$req->name}' gagal diunggah atau rusak.";
+                        }
                         continue;
+                    }
+
+                    // Validasi ekstensi dan kesesuaian tipe MIME asli berkas (Anti-Spoofing / Anti-XSS)
+                    $ext = strtolower($file->getClientOriginalExtension());
+                    $extLabel = $ext !== '' ? ".{$ext}" : 'tanpa ekstensi';
+                    $detectedMime = $this->detectFileMimeType($file);
+                    if (!in_array($ext, $allowedExtensions, true)) {
+                        $validationErrors[$reqKey][] = "Dilarang mengunggah berkas '{$file->getClientOriginalName()}' ({$extLabel}). Format yang diizinkan untuk '{$req->name}' hanya: {$allowedUpper}.";
+                    } elseif (!in_array($detectedMime, $mimeWhitelistByExt[$ext] ?? [], true)) {
+                        $validationErrors[$reqKey][] = "Isi berkas '{$file->getClientOriginalName()}' tidak sesuai dengan format .{$ext} yang sah.";
                     }
 
                     // Validasi batas ukuran spesifik (max_file_size dalam KB)
                     $sizeKb = $file->getSize() / 1024;
                     if ($req->max_file_size && $sizeKb > $req->max_file_size) {
-                        $limitText = $req->max_file_size >= 1024
-                            ? round($req->max_file_size / 1024, 1) . ' MB'
-                            : $req->max_file_size . ' KB';
-                        $validationErrors[$reqKey] = ["Ukuran berkas '{$file->getClientOriginalName()}' melebihi batas maksimal ({$limitText})."];
-                    }
-
-                    // Validasi ekstensi dan kesesuaian tipe MIME asli berkas (Anti-Spoofing / Anti-XSS)
-                    $ext = strtolower($file->getClientOriginalExtension());
-                    $detectedMime = $this->detectFileMimeType($file);
-                    if (!in_array($ext, $allowedExtensions, true)) {
-                        $validationErrors[$reqKey] = ["Format berkas '{$file->getClientOriginalName()}' tidak diizinkan. Ekstensi yang diizinkan: " . implode(', ', $allowedExtensions)];
-                    } elseif (!in_array($detectedMime, $mimeWhitelistByExt[$ext] ?? [], true)) {
-                        $validationErrors[$reqKey] = ["Isi berkas '{$file->getClientOriginalName()}' tidak sesuai dengan format .{$ext} yang sah."];
+                        $actualSizeText = $file->getSize() >= 1048576
+                            ? number_format($file->getSize() / 1048576, 2, ',', '.') . ' MB'
+                            : round($sizeKb) . ' KB';
+                        $validationErrors[$reqKey][] = "Ukuran berkas '{$file->getClientOriginalName()}' ({$actualSizeText}) melebihi batas maksimal yang diizinkan ({$limitText}).";
                     }
                 }
             }
         }
 
         // Validasi global untuk seluruh berkas lampiran yang diunggah
+        $globalAllowedUpper = strtoupper(implode(', ', $globalAllowed));
         if (!empty($rawAttachments)) {
             foreach ($rawAttachments as $idx => $attItem) {
+                if (isset($validationErrors["attachments.{$idx}"])) {
+                    continue;
+                }
                 $filesToCheck = is_array($attItem) ? $attItem : [$attItem];
                 foreach ($filesToCheck as $f) {
                     if ($f instanceof \Illuminate\Http\UploadedFile) {
                         if (!$f->isValid()) {
-                            $validationErrors["attachments.{$idx}"] = ["Berkas '{$f->getClientOriginalName()}' gagal diunggah atau rusak."];
+                            $errCode = $f->getError();
+                            if (in_array($errCode, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+                                $validationErrors["attachments.{$idx}"][] = "Ukuran berkas '{$f->getClientOriginalName()}' melebihi batas maksimal yang diizinkan (5 MB).";
+                            } else {
+                                $validationErrors["attachments.{$idx}"][] = "Berkas '{$f->getClientOriginalName()}' gagal diunggah atau rusak.";
+                            }
                             continue;
                         }
-                        if ($f->getSize() > 5 * 1024 * 1024) {
-                            $validationErrors["attachments.{$idx}"] = ["Ukuran berkas '{$f->getClientOriginalName()}' melebihi batas maksimum 5 MB."];
-                        }
                         $ext = strtolower($f->getClientOriginalExtension());
+                        $extLabel = $ext !== '' ? ".{$ext}" : 'tanpa ekstensi';
                         $detectedMime = $this->detectFileMimeType($f);
                         if (!in_array($ext, $globalAllowed, true)) {
-                            $validationErrors["attachments.{$idx}"] = ["Format berkas '{$f->getClientOriginalName()}' ({$ext}) tidak didukung."];
+                            $validationErrors["attachments.{$idx}"][] = "Dilarang mengunggah berkas '{$f->getClientOriginalName()}' ({$extLabel}). Format yang diizinkan hanya: {$globalAllowedUpper}.";
                         } elseif (!in_array($detectedMime, $mimeWhitelistByExt[$ext] ?? [], true)) {
-                            $validationErrors["attachments.{$idx}"] = ["Isi berkas '{$f->getClientOriginalName()}' tidak sesuai dengan tipe berkas yang diizinkan."];
+                            $validationErrors["attachments.{$idx}"][] = "Isi berkas '{$f->getClientOriginalName()}' tidak sesuai dengan tipe berkas yang diizinkan.";
+                        }
+                        if ($f->getSize() > 5 * 1024 * 1024) {
+                            $actualMb = number_format($f->getSize() / 1048576, 2, ',', '.');
+                            $validationErrors["attachments.{$idx}"][] = "Ukuran berkas '{$f->getClientOriginalName()}' ({$actualMb} MB) melebihi batas maksimal yang diizinkan (5 MB).";
                         }
                     }
                 }
@@ -446,11 +503,13 @@ class TicketController extends Controller
             'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline';",
         ];
 
+        $safeName = $this->sanitizeDownloadFilename($attachment->original_name, 'lampiran');
+
         if (in_array($detectedMime, $safeInlineMimes, true)) {
-            return Storage::disk($disk)->response($attachment->file_path, $attachment->original_name, $headers);
+            return Storage::disk($disk)->response($attachment->file_path, $safeName, $headers);
         }
 
-        return Storage::disk($disk)->download($attachment->file_path, $attachment->original_name, $headers);
+        return Storage::disk($disk)->download($attachment->file_path, $safeName, $headers);
     }
 
     /**

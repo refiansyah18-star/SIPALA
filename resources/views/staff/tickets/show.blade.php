@@ -10,6 +10,20 @@
         </a>
     </div>
 
+    @if($errors->any())
+        <div class="alert alert-danger" role="alert" style="margin-bottom: 20px;">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>
+                <strong>Aksi gagal diproses:</strong>
+                <ul style="margin: 4px 0 0; padding-left: 18px;">
+                    @foreach($errors->all() as $errMsg)
+                        <li>{{ $errMsg }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    @endif
+
     <!-- Header Tiket Card -->
     <div class="card" style="margin-bottom: 24px;">
         <div style="padding: 24px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
@@ -19,7 +33,7 @@
                         {{ $ticket->ticket_number }}
                     </h1>
                     @php
-                        $badgeClass = match($ticket->status->name) {
+                        $badgeClass = match($ticket->status?->name) {
                             'DIAJUKAN' => 'diajukan',
                             'DIVERIFIKASI' => 'diverifikasi',
                             'DIPROSES' => 'diproses',
@@ -29,7 +43,7 @@
                         };
                     @endphp
                     <span class="badge-status {{ $badgeClass }}">
-                        {{ $ticket->status->label }}
+                        {{ $ticket->status?->label ?? '-' }}
                     </span>
                     <span class="badge-sla {{ match($ticket->sla_status) { 'OVERDUE' => 'overdue', 'NEAR_DEADLINE' => 'near', 'COMPLETED' => 'completed', default => 'normal' } }}">
                         SLA: {{ $ticket->sla_duration }} {{ $ticket->sla_unit }}
@@ -39,15 +53,15 @@
                     {{ $ticket->subject }}
                 </h3>
                 <div style="font-size: 14px; color: var(--gray-500); display: flex; gap: 16px; flex-wrap: wrap;">
-                    <span><i class="fas fa-cogs"></i> Layanan: <strong>{{ $ticket->service->name }}</strong></span>
-                    <span><i class="fas fa-calendar-alt"></i> Dibuat: {{ $ticket->created_at->translatedFormat('d M Y, H:i') }}</span>
+                    <span><i class="fas fa-cogs"></i> Layanan: <strong>{{ $ticket->service?->name ?? '-' }}</strong></span>
+                    <span><i class="fas fa-calendar-alt"></i> Dibuat: {{ $ticket->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}</span>
                     <span><i class="fas fa-clock"></i> Batas Waktu: {{ $ticket->deadline ? $ticket->deadline->translatedFormat('d M Y, H:i') : '—' }}</span>
                 </div>
             </div>
 
             <!-- Action Buttons for Staff -->
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                @if($ticket->status->name === \App\Models\Status::DIVERIFIKASI || $ticket->status->name === \App\Models\Status::DIAJUKAN)
+                @if($ticket->status?->name === \App\Models\Status::DIVERIFIKASI || $ticket->status?->name === \App\Models\Status::DIAJUKAN)
                     <form action="{{ route('staff.tickets.status', $ticket) }}" method="POST">
                         @csrf
                         @method('PATCH')
@@ -59,7 +73,7 @@
                     </form>
                 @endif
 
-                @if($ticket->status->name === \App\Models\Status::DIPROSES)
+                @if($ticket->status?->name === \App\Models\Status::DIPROSES)
                     <button type="button" class="btn btn-primary" style="background: var(--status-selesai); border-color: var(--status-selesai);" onclick="openSelesaiModal()">
                         <i class="fas fa-check-double"></i> Selesaikan Tiket (SELESAI)
                     </button>
@@ -69,12 +83,12 @@
     </div>
 
     <!-- 2 Kolom Layout -->
-    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start;">
+    <div class="ticket-detail-grid">
         
         <!-- Kolom Kiri: Rincian & Chat -->
-        <div>
+        <div class="ticket-detail-main">
             <!-- Deskripsi & Isian Formulir -->
-            <div class="card" style="margin-bottom: 24px;">
+            <div class="card">
                 <div class="card-header">
                     <h2><i class="fas fa-file-alt" style="color: var(--primary); margin-right: 8px;"></i> Rincian Pengaduan Pemohon</h2>
                 </div>
@@ -111,7 +125,7 @@
                             <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--surface-alt); border: 1px solid var(--gray-200); border-radius: 10px; gap: 12px; flex-wrap: wrap;">
                                 <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
                                     @if($isImg)
-                                        <a href="javascript:void(0)" onclick="openPhotoViewer('{{ route('tickets.attachments.show', [$ticket, $att]) }}', '{{ addslashes($att->original_name) }}')" title="Klik untuk melihat foto">
+                                        <a href="#" data-url="{{ route('tickets.attachments.show', [$ticket, $att]) }}" data-title="{{ $att->original_name }}" onclick="event.preventDefault(); openPhotoViewer(this.dataset.url, this.dataset.title)" title="Klik untuk melihat foto">
                                             <img src="{{ route('tickets.attachments.show', [$ticket, $att]) }}" alt="{{ $att->original_name }}" style="width: 52px; height: 52px; object-fit: cover; border-radius: 8px; border: 1px solid var(--gray-300); display: block; cursor: pointer;">
                                         </a>
                                     @else
@@ -135,11 +149,11 @@
                                 </div>
                                 <div style="display: flex; gap: 8px;">
                                     @if($isImg)
-                                        <button type="button" onclick="openPhotoViewer('{{ route('tickets.attachments.show', [$ticket, $att]) }}', '{{ addslashes($att->original_name) }}')" class="btn btn-sm btn-primary" style="background: var(--primary); border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                                        <button type="button" data-url="{{ route('tickets.attachments.show', [$ticket, $att]) }}" data-title="{{ $att->original_name }}" onclick="openPhotoViewer(this.dataset.url, this.dataset.title)" class="btn btn-sm btn-primary" style="background: var(--primary); border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                                             <i class="fas fa-eye"></i> Lihat Foto
                                         </button>
                                     @endif
-                                    <a href="{{ route('tickets.attachments.show', [$ticket, $att]) }}" target="_blank" download="{{ $att->original_name }}" class="btn btn-sm btn-outline" style="padding: 6px 12px; font-size: 12px;">
+                                    <a href="{{ route('tickets.attachments.show', [$ticket, $att]) }}" target="_blank" rel="noopener noreferrer" download="{{ $att->original_name }}" class="btn btn-sm btn-outline" style="padding: 6px 12px; font-size: 12px;">
                                         <i class="fas fa-download"></i> Unduh
                                     </a>
                                 </div>
@@ -177,59 +191,61 @@
                         @else
                             <div style="font-size: 13px; color: var(--gray-500); font-style: italic;">Pemohon tidak menyertakan komentar tambahan.</div>
                         @endif
-                        <div style="font-size: 11px; color: var(--gray-500); margin-top: 6px;">Dinilai pada {{ $ticket->rating->created_at->translatedFormat('d M Y, H:i') }}</div>
+                        <div style="font-size: 11px; color: var(--gray-500); margin-top: 6px;">Dinilai pada {{ $ticket->rating->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}</div>
                     </div>
                     @endif
                 </div>
             </div>
 
             <!-- Percakapan / Chat dengan Pemohon -->
-            <div class="card">
-                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-                    <h2><i class="fas fa-comments" style="color: var(--primary); margin-right: 8px;"></i> Diskusi dengan Pemohon</h2>
-                    <span style="font-size: 12px; color: var(--gray-500);">Maksimal 50 karakter per pesan</span>
-                </div>
-                <div class="card-body">
-                    <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; max-height: 400px; overflow-y: auto; padding-right: 6px;">
-                        @forelse($ticket->messages as $msg)
-                            @php
-                                $isMe = $msg->user_id === auth()->id();
-                            @endphp
-                            <div style="display: flex; flex-direction: column; align-items: {{ $isMe ? 'flex-end' : 'flex-start' }};">
-                                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                                    <span style="font-weight: 600; font-size: 12px; color: var(--gray-700);">{{ $msg->user->nama }}</span>
-                                    <span style="font-size: 12px; color: var(--gray-400);">{{ $msg->created_at->translatedFormat('d M, H:i') }}</span>
-                                </div>
-                                <div style="max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; {{ $isMe ? 'background: var(--primary); color: white; border-bottom-right-radius: 2px;' : 'background: var(--surface-alt); border: 1px solid var(--gray-200); color: var(--gray-900); border-bottom-left-radius: 2px;' }}">
-                                    {{ $msg->message }}
-                                </div>
-                            </div>
-                        @empty
-                            <div style="text-align: center; color: var(--gray-400); padding: 24px; font-size: 14px;">
-                                Belum ada percakapan pada tiket ini. Anda dapat mengirim pesan klarifikasi ke pemohon di bawah.
-                            </div>
-                        @endforelse
+            <div class="ticket-chat-slot">
+                <div class="card ticket-chat-card">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <h2><i class="fas fa-comments" style="color: var(--primary); margin-right: 8px;"></i> Diskusi dengan Pemohon</h2>
+                        <span style="font-size: 12px; color: var(--gray-500);">Maksimal 50 karakter per pesan</span>
                     </div>
+                    <div class="card-body ticket-chat-body">
+                        <div class="ticket-chat-messages">
+                            @forelse($ticket->messages as $msg)
+                                @php
+                                    $isMe = $msg->user_id === auth()->id();
+                                @endphp
+                                <div style="display: flex; flex-direction: column; align-items: {{ $isMe ? 'flex-end' : 'flex-start' }};">
+                                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                                        <span style="font-weight: 600; font-size: 12px; color: var(--gray-700);">{{ $msg->user?->nama ?? 'Pengguna' }}</span>
+                                        <span style="font-size: 12px; color: var(--gray-400);">{{ $msg->created_at?->translatedFormat('d M, H:i') ?? '' }}</span>
+                                    </div>
+                                    <div style="max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; {{ $isMe ? 'background: var(--primary); color: white; border-bottom-right-radius: 2px;' : 'background: var(--surface-alt); border: 1px solid var(--gray-200); color: var(--gray-900); border-bottom-left-radius: 2px;' }}">
+                                        {{ $msg->message }}
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="ticket-chat-empty">
+                                    Belum ada percakapan pada tiket ini. Anda dapat mengirim pesan klarifikasi ke pemohon di bawah.
+                                </div>
+                            @endforelse
+                        </div>
 
-                    @if($ticket->status->name === 'DIPROSES')
-                    <form action="{{ route('staff.tickets.messages.store', $ticket) }}" method="POST" style="display: flex; gap: 10px;">
-                        @csrf
-                        <input type="text" name="message" class="form-control" required maxlength="50" placeholder="Ketik pesan ke pemohon (maksimal 50 karakter)..." autocomplete="off">
-                        <button type="submit" class="btn btn-primary" style="padding: 10px 20px;">
-                            <i class="fas fa-paper-plane"></i> Kirim
-                        </button>
-                    </form>
-                    @else
-                    <div style="padding: 12px 14px; background: var(--surface-alt); border: 1px solid var(--gray-200); border-radius: 8px; text-align: center; font-size: 12px; color: var(--gray-500);">
-                        <i class="fas fa-lock" style="margin-right: 4px;"></i> Fitur percakapan hanya aktif saat status tiket <strong>DIPROSES</strong>.
+                        @if($ticket->status?->name === 'DIPROSES')
+                        <form action="{{ route('staff.tickets.messages.store', $ticket) }}" method="POST" class="ticket-chat-form">
+                            @csrf
+                            <input type="text" name="message" class="form-control" required maxlength="50" placeholder="Ketik pesan ke pemohon (maksimal 50 karakter)..." autocomplete="off">
+                            <button type="submit" class="btn btn-primary" style="padding: 10px 20px;">
+                                <i class="fas fa-paper-plane"></i> Kirim
+                            </button>
+                        </form>
+                        @else
+                        <div class="ticket-chat-locked">
+                            <i class="fas fa-lock" style="margin-right: 4px;"></i> Fitur percakapan hanya aktif saat status tiket <strong>DIPROSES</strong>.
+                        </div>
+                        @endif
                     </div>
-                    @endif
                 </div>
             </div>
         </div>
 
         <!-- Kolom Kanan: Data Pemohon & Instruksi Manajer -->
-        <div>
+        <div class="ticket-detail-sidebar">
             <!-- Info Pemohon -->
             <div class="card" style="margin-bottom: 24px;">
                 <div class="card-header">
@@ -238,24 +254,24 @@
                 <div class="card-body">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
                         <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px;">
-                            {{ strtoupper(substr($ticket->user->nama, 0, 2)) }}
+                            {{ strtoupper(substr($ticket->user?->nama ?? 'U', 0, 2)) }}
                         </div>
                         <div>
-                            <div style="font-weight: 700; color: var(--gray-900); font-size: 15px;">{{ $ticket->user->nama }}</div>
-                            <div style="font-size: 12px; color: var(--primary); font-weight: 600;">{{ $ticket->user->userType->label }}</div>
+                            <div style="font-weight: 700; color: var(--gray-900); font-size: 15px;">{{ $ticket->user?->nama ?? 'Pemohon' }}</div>
+                            <div style="font-size: 12px; color: var(--primary); font-weight: 600;">{{ $ticket->user?->userType?->label ?? '-' }}</div>
                         </div>
                     </div>
 
                     <div style="font-size: 14px; display: flex; flex-direction: column; gap: 8px;">
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--gray-500);">Identitas (NIM/NIP):</span>
-                            <span style="font-weight: 600; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum';">{{ $ticket->user->nomor_identitas }}</span>
+                            <span style="font-weight: 600; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum';">{{ $ticket->user?->nomor_identitas ?? '-' }}</span>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--gray-500);">Email:</span>
-                            <span style="font-weight: 600;">{{ $ticket->user->email }}</span>
+                            <span style="font-weight: 600;">{{ $ticket->user?->email ?? '-' }}</span>
                         </div>
-                        @if($ticket->user->programStudy)
+                        @if($ticket->user?->programStudy)
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--gray-500);">Prodi:</span>
                             <span style="font-weight: 600;">{{ $ticket->user->programStudy->name }}</span>
@@ -293,11 +309,13 @@
                     </div>
                     @endif
                     <div style="font-size: 14px; color: var(--gray-800); line-height: 1.5;">
-                        {{ $ticket->latestAssignment->notes ?: 'Tidak ada instruksi khusus dari admin.' }}
+                        {{ $ticket->latestAssignment?->notes ?: 'Tidak ada instruksi khusus dari admin.' }}
                     </div>
+                    @if($ticket->latestAssignment)
                     <div style="font-size: 12px; color: var(--gray-400); margin-top: 10px;">
-                        Ditugaskan oleh: {{ $ticket->latestAssignment->assignedByUser->nama ?? 'Admin' }} ({{ $ticket->latestAssignment->assigned_at->translatedFormat('d M, H:i') }})
+                        Ditugaskan oleh: {{ $ticket->latestAssignment->assignedByUser?->nama ?? 'Admin' }} ({{ $ticket->latestAssignment->assigned_at?->translatedFormat('d M, H:i') ?? '—' }})
                     </div>
+                    @endif
                 </div>
             </div>
             @endif
@@ -314,13 +332,13 @@
                         <div style="position: relative;">
                             <div style="position: absolute; left: -20px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 2px solid white;"></div>
                             <div style="font-weight: 700; font-size: 14px; color: var(--gray-900);">
-                                {{ $hist->toStatus->label }}
+                                {{ $hist->toStatus?->label ?? '-' }}
                             </div>
                             <div style="font-size: 12px; color: var(--gray-600); margin-top: 2px;">
                                 {{ $hist->note ?: 'Perubahan status' }}
                             </div>
                             <div style="font-size: 12px; color: var(--gray-400); margin-top: 2px;">
-                                {{ $hist->changedByUser->nama ?? 'Sistem' }} &bull; {{ $hist->created_at->translatedFormat('d M Y, H:i') }}
+                                {{ $hist->changedByUser?->nama ?? 'Sistem' }} &bull; {{ $hist->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}
                             </div>
                         </div>
                         @endforeach
@@ -337,7 +355,7 @@
                 <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: var(--status-selesai);">Selesaikan Pengerjaan Tiket</h3>
                 <button type="button" onclick="closeSelesaiModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: var(--gray-400);">&times;</button>
             </div>
-            <form action="{{ route('staff.tickets.status', $ticket) }}" method="POST" enctype="multipart/form-data">
+            <form id="staffSelesaiForm" action="{{ route('staff.tickets.status', $ticket) }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PATCH')
                 <input type="hidden" name="status" value="{{ \App\Models\Status::SELESAI }}">
@@ -351,10 +369,11 @@
                     </div>
                     <div class="form-group" style="margin-top: 14px;">
                         <label class="form-label">Unggah Foto / Berkas Bukti Penyelesaian (Opsional)</label>
-                        <input type="file" name="proofs[]" multiple accept=".jpg,.jpeg,.png,.pdf" class="form-control" style="padding: 8px;">
+                        <input type="file" id="staffProofsInput" name="proofs[]" multiple accept=".jpg,.jpeg,.png,.pdf" class="form-control" style="padding: 8px;" onchange="validateStaffProofs(this)">
                         <small style="color: var(--gray-500); font-size: 12px; margin-top: 4px; display: block;">
-                            Foto tangkapan layar, bukti nilai/berkas yang sudah diproses (JPG, PNG, PDF. Maks: 5MB).
+                            Foto tangkapan layar, bukti nilai/berkas yang sudah diproses (JPG, JPEG, PNG, PDF. Maks: 5 MB per berkas).
                         </small>
+                        <div id="staffProofsError" role="alert" style="display: none; color: #DC2626; font-size: 12px; margin-top: 6px; font-weight: 500;"></div>
                     </div>
                 </div>
                 <div style="padding: 16px 24px; background: var(--surface-alt); border-top: 1px solid var(--gray-200); display: flex; justify-content: flex-end; gap: 10px; border-radius: 0 0 12px 12px;">
@@ -404,6 +423,83 @@
         }
         function closeSelesaiModal() {
             document.getElementById('selesaiModalBackdrop').style.display = 'none';
+        }
+
+        function formatStaffFileSize(bytes) {
+            if (bytes >= 1048576) return (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB';
+            if (bytes >= 1024) return Math.round(bytes / 1024) + ' KB';
+            return bytes + ' B';
+        }
+
+        function validateStaffProofs(input) {
+            const allowedExts = ['jpg', 'jpeg', 'png', 'pdf'];
+            const maxFileBytes = 5 * 1024 * 1024;
+            const maxTotalBytes = 25 * 1024 * 1024;
+            const maxFiles = 5;
+            const errBox = document.getElementById('staffProofsError');
+
+            if (!input.files || input.files.length === 0) {
+                errBox.style.display = 'none';
+                errBox.innerHTML = '';
+                return true;
+            }
+
+            const files = Array.from(input.files);
+            const errors = [];
+            let totalBytes = 0;
+            let hasIndividualSizeErr = false;
+
+            if (files.length > maxFiles) {
+                errors.push(`Jumlah berkas maksimal ${maxFiles} berkas (dipilih ${files.length} berkas).`);
+            }
+
+            files.forEach(file => {
+                totalBytes += file.size;
+                const ext = file.name.includes('.') ? file.name.split('.').pop().trim().toLowerCase() : '';
+                const extLabel = ext ? `.${ext}` : 'tanpa ekstensi';
+                const badFormat = !ext || !allowedExts.includes(ext);
+                const tooBig = file.size > maxFileBytes;
+
+                if (badFormat && tooBig) {
+                    hasIndividualSizeErr = true;
+                    errors.push(`Dilarang mengunggah berkas "${file.name}" (${extLabel}) — hanya boleh JPG, JPEG, PNG, PDF, dan ukurannya ${formatStaffFileSize(file.size)} melebihi batas maksimal 5 MB.`);
+                } else if (badFormat) {
+                    errors.push(`Dilarang mengunggah berkas "${file.name}" (${extLabel}). Format yang diizinkan hanya: JPG, JPEG, PNG, PDF.`);
+                } else if (tooBig) {
+                    hasIndividualSizeErr = true;
+                    errors.push(`Ukuran berkas "${file.name}" (${formatStaffFileSize(file.size)}) melebihi batas maksimal 5 MB.`);
+                }
+            });
+
+            if (!hasIndividualSizeErr && totalBytes > maxTotalBytes) {
+                errors.push(`Total ukuran berkas (${formatStaffFileSize(totalBytes)}) melebihi batas maksimal 25 MB.`);
+            }
+
+            if (errors.length > 0) {
+                input.value = '';
+                errBox.replaceChildren();
+                errors.forEach(m => {
+                    const line = document.createElement('div');
+                    line.textContent = m;
+                    errBox.appendChild(line);
+                });
+                errBox.style.display = 'block';
+                return false;
+            }
+
+            errBox.style.display = 'none';
+            errBox.replaceChildren();
+            return true;
+        }
+
+        const staffSelesaiForm = document.getElementById('staffSelesaiForm');
+        if (staffSelesaiForm) {
+            staffSelesaiForm.addEventListener('submit', function(e) {
+                const input = document.getElementById('staffProofsInput');
+                if (input && !validateStaffProofs(input)) {
+                    e.preventDefault();
+                }
+            });
         }
 
         function openPhotoViewer(url, title) {

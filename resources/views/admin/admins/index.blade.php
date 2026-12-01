@@ -65,7 +65,8 @@
                         </td>
                         <td style="text-align: center;">
                             <button type="button" class="btn btn-sm btn-outline" style="padding: 4px 8px;" title="Edit"
-                                onclick="openEditAdminModal({{ $admin->toJson() }})">
+                                data-update-url="{{ route('admin.admins.update', $admin) }}"
+                                onclick="openEditAdminModal(this, @js(['id' => $admin->id, 'nama' => $admin->nama, 'email' => $admin->email, 'nomor_identitas' => $admin->nomor_identitas, 'is_active' => (bool) $admin->is_active]))">
                                 <i class="fas fa-edit"></i>
                             </button>
                             @if($admin->id !== auth()->id())
@@ -144,7 +145,7 @@
         function openCreateAdminModal() {
             document.getElementById('adminModalTitle').innerText = 'Tambah Admin Manajer';
             document.getElementById('adminForm').action = "{{ route('admin.admins.store') }}";
-            document.getElementById('adminMethodSpoof').innerHTML = '';
+            document.getElementById('adminMethodSpoof').replaceChildren();
             document.getElementById('adminNama').value = '';
             document.getElementById('adminEmail').value = '';
             document.getElementById('adminIdentitas').value = '';
@@ -155,10 +156,14 @@
             document.getElementById('adminModalBackdrop').style.display = 'flex';
         }
 
-        function openEditAdminModal(admin) {
+        function openEditAdminModal(btn, admin) {
             document.getElementById('adminModalTitle').innerText = 'Edit Admin: ' + admin.nama;
-            document.getElementById('adminForm').action = "/admin/admins/" + admin.id;
-            document.getElementById('adminMethodSpoof').innerHTML = '<input type="hidden" name="_method" value="PUT">';
+            document.getElementById('adminForm').action = btn.dataset.updateUrl || '';
+            const methodInput = document.createElement('input');
+            methodInput.type = 'hidden';
+            methodInput.name = '_method';
+            methodInput.value = 'PUT';
+            document.getElementById('adminMethodSpoof').replaceChildren(methodInput);
             document.getElementById('adminNama').value = admin.nama;
             document.getElementById('adminEmail').value = admin.email;
             document.getElementById('adminIdentitas').value = admin.nomor_identitas;

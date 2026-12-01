@@ -17,16 +17,21 @@
     </div>
 
     <!-- Filter Bar -->
+    @php
+        $qSearch = is_scalar(request('search')) ? (string) request('search') : '';
+        $qAction = is_scalar(request('action')) ? (string) request('action') : '';
+        $qModule = is_scalar(request('module')) ? (string) request('module') : '';
+    @endphp
     <div class="card" style="margin-bottom: 24px; padding: 16px 20px;">
         <form method="GET" action="{{ route('admin.activity-logs.index') }}" style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
             <div style="flex: 1; min-width: 220px;">
-                <input type="text" name="search" class="form-control" placeholder="Cari aksi, pengguna, atau IP..." value="{{ request('search') }}">
+                <input type="text" name="search" class="form-control" placeholder="Cari aksi, pengguna, atau IP..." value="{{ $qSearch }}">
             </div>
             <div style="min-width: 160px;">
                 <select name="action" class="form-control" onchange="this.form.submit()">
                     <option value="">-- Semua Aksi --</option>
                     @foreach(['LOGIN', 'CREATE', 'UPDATE', 'DELETE', 'VERIFY', 'REJECT', 'ASSIGN', 'COMPLETE'] as $act)
-                        <option value="{{ $act }}" {{ request('action') == $act ? 'selected' : '' }}>{{ $act }}</option>
+                        <option value="{{ $act }}" {{ $qAction === $act ? 'selected' : '' }}>{{ $act }}</option>
                     @endforeach
                 </select>
             </div>
@@ -34,14 +39,14 @@
                 <select name="module" class="form-control" onchange="this.form.submit()">
                     <option value="">-- Semua Modul --</option>
                     @foreach(['AUTH', 'TICKET', 'SERVICE', 'CATEGORY', 'STAFF', 'USER', 'ALUMNI', 'SYSTEM'] as $mod)
-                        <option value="{{ $mod }}" {{ request('module') == $mod ? 'selected' : '' }}>{{ $mod }}</option>
+                        <option value="{{ $mod }}" {{ $qModule === $mod ? 'selected' : '' }}>{{ $mod }}</option>
                     @endforeach
                 </select>
             </div>
             <button type="submit" class="btn btn-primary" style="padding: 9px 18px;">
                 <i class="fas fa-filter"></i> Filter
             </button>
-            @if(request()->hasAny(['search', 'action', 'module']))
+            @if($qSearch !== '' || $qAction !== '' || $qModule !== '')
                 <a href="{{ route('admin.activity-logs.index') }}" class="btn btn-outline" style="padding: 9px 18px;">
                     <i class="fas fa-times"></i> Reset
                 </a>

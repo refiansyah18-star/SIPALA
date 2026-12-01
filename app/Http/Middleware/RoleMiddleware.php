@@ -34,7 +34,14 @@ class RoleMiddleware
             ]);
         }
 
-        $userRole = $request->user()->userType->name;
+        $userRole = $user->userType?->name;
+
+        if (!$userRole) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Akses ditolak.'], 403);
+            }
+            abort(403, 'Peran akun tidak valid atau belum dikonfigurasi.');
+        }
 
         // SUPER_ADMIN (Pustikom) dapat mengakses seluruh halaman manajemen (ADMIN, SUPER_ADMIN, STAFF),
         // namun bukan halaman pengajuan layanan pemohon (end-user)

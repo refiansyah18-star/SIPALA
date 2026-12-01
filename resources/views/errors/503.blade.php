@@ -2,8 +2,10 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sistem Sedang Dalam Pemeliharaan — SIPALA</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
     <style>
         @font-face {
             font-family: 'Plus Jakarta Sans';
@@ -40,31 +42,48 @@
             box-sizing: border-box;
         }
 
+        html,
+        body {
+            width: 100%;
+            overflow-x: hidden;
+        }
+
         body {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #FFFFFF;
-            color: #1F2937;
+            /* Menyatu persis dengan warna latar public/images/maintenance.png */
+            background-color: #F3F3E9;
+            color: #1E2923;
             min-height: 100vh;
             min-height: 100dvh;
-            width: 100%;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            padding: 20px;
+            padding: 24px 20px 32px;
             text-align: center;
-            overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
+            border-top: 3px solid #0A5E3D;
         }
 
-        /* Full-screen HD illustration stage (no box/card) */
+        .maint-wrap {
+            width: 100%;
+            max-width: 540px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Kontainer ilustrasi dengan rasio terkunci 1422/2110 agar tetap HD & lampu LED presisi */
         .illustration-stage {
             position: relative;
-            width: 100%;
-            max-width: 740px;
-            aspect-ratio: 1376 / 768;
-            margin: 0 auto 8px;
+            aspect-ratio: 1422 / 2110;
+            width: min(82vw, calc(55vh * 1422 / 2110));
+            width: min(82vw, calc(55dvh * 1422 / 2110));
+            max-height: 55vh;
+            max-height: 55dvh;
+            margin: 0 auto 14px;
             user-select: none;
+            animation: imageEnter 0.55s ease-out both;
         }
 
         .scene-base {
@@ -74,85 +93,100 @@
             object-fit: contain;
         }
 
-        /* Floating Robot + "FIXING SERVER..." layer (Transparent PNG, no clipping) */
-        .scene-robot {
+        /* 4 titik lampu indikator server tepat pada koordinat rak server gambar HD */
+        .server-led {
             position: absolute;
-            left: 64.8%;
-            top: 6.5%;
-            width: 22.5%;
-            aspect-ratio: 677 / 886;
-            pointer-events: none;
-            animation: floatBot 2.8s ease-in-out infinite;
-            will-change: transform;
-        }
-
-        .scene-robot img {
-            width: 100%;
-            height: 100%;
-            display: block;
-            object-fit: contain;
-        }
-
-        @keyframes floatBot {
-            0%, 100% {
-                transform: translateY(0px);
-            }
-            50% {
-                transform: translateY(-14px);
-            }
-        }
-
-        /* Blinking Server Rack LEDs aligned to HD 1376x768 coordinates */
-        .led {
-            position: absolute;
-            width: 1.05%;
+            width: 1.38%;
             aspect-ratio: 1 / 1;
             border-radius: 50%;
             transform: translate(-50%, -50%);
             pointer-events: none;
+            animation: ledBlink 1.8s ease-in-out infinite;
         }
 
-        .led-green {
-            left: 35.28%;
+        .led-1 {
+            left: 26.55%;
+            top: 41.26%;
             background: #22C55E;
-            box-shadow: 0 0 8px 2px rgba(34, 197, 94, 0.85);
-            animation: blinkLed 1.4s ease-in-out infinite;
+            box-shadow: 0 0 6px rgba(34, 197, 94, 0.7);
+            animation-duration: 1.6s;
+            animation-delay: 0.1s;
         }
 
-        .led-yellow {
-            left: 37.14%;
+        .led-2 {
+            left: 28.74%;
+            top: 50.08%;
             background: #FACC15;
-            box-shadow: 0 0 8px 2px rgba(250, 204, 21, 0.85);
-            animation: blinkLed 1.9s ease-in-out infinite;
+            box-shadow: 0 0 6px rgba(250, 204, 21, 0.7);
+            animation-duration: 2.1s;
+            animation-delay: 0.5s;
         }
 
-        .led-red {
-            left: 39.10%;
+        .led-3 {
+            left: 31.11%;
+            top: 58.78%;
             background: #EF4444;
-            box-shadow: 0 0 9px 2px rgba(239, 68, 68, 0.9);
-            animation: blinkLed 1.1s ease-in-out infinite;
+            box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
+            animation-duration: 1.5s;
+            animation-delay: 0.9s;
         }
 
-        @keyframes blinkLed {
-            0%, 100% { opacity: 0.15; transform: translate(-50%, -50%) scale(0.85); }
-            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+        .led-4 {
+            left: 26.55%;
+            top: 67.54%;
+            background: #22C55E;
+            box-shadow: 0 0 6px rgba(34, 197, 94, 0.7);
+            animation-duration: 2.3s;
+            animation-delay: 0.3s;
         }
 
-        /* Typography */
+        @keyframes ledBlink {
+            0%, 100% { opacity: 0.25; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes imageEnter {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Badge kecil SIPALA di atas judul */
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 13px;
+            background: #FAF9F3;
+            border: 1px solid #DCDCD0;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #0A5E3D;
+            margin-bottom: 12px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #0A5E3D;
+        }
+
         h1 {
-            font-size: 28px;
+            font-size: clamp(1.4rem, 4.5vw, 1.85rem);
             font-weight: 700;
-            color: #111827;
-            margin-bottom: 10px;
-            letter-spacing: -0.3px;
+            color: #14221A;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+            line-height: 1.28;
         }
 
         p {
-            font-size: 15.5px;
-            line-height: 1.65;
-            color: #4B5563;
-            max-width: 520px;
-            margin: 0 auto 26px;
+            font-size: 15px;
+            line-height: 1.6;
+            color: #4A574F;
+            max-width: 470px;
+            margin: 0 auto 22px;
         }
 
         .btn-reload {
@@ -160,21 +194,23 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            padding: 12px 28px;
-            border-radius: 10px;
-            font-size: 14.5px;
+            min-height: 44px;
+            padding: 11px 26px;
+            border-radius: 8px;
+            font-size: 14px;
             font-weight: 600;
             font-family: inherit;
             color: #FFFFFF;
             background: #0A5E3D;
-            border: none;
+            border: 1px solid #0A5E3D;
             cursor: pointer;
-            transition: background 0.2s ease, transform 0.15s ease;
+            transition: background 0.18s ease, transform 0.15s ease;
             text-decoration: none;
         }
 
         .btn-reload:hover {
             background: #07442C;
+            border-color: #07442C;
             transform: translateY(-1px);
         }
 
@@ -182,60 +218,50 @@
             transform: translateY(0);
         }
 
-        @media (max-width: 600px) {
-            h1 {
-                font-size: 22px;
+        @media (max-height: 640px) {
+            .illustration-stage {
+                width: min(76vw, calc(42vh * 1422 / 2110));
+                width: min(76vw, calc(42dvh * 1422 / 2110));
+                max-height: 42vh;
+                max-height: 42dvh;
             }
-            p {
-                font-size: 14px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation: none !important;
+                transition: none !important;
             }
         }
     </style>
 </head>
 <body>
-
-    <div class="illustration-stage">
-        <!-- High-Resolution Base Scene (1376x768) -->
-        <img src="/images/maint-scene.png?v=hd2" alt="Sistem Sedang Dalam Pemeliharaan" class="scene-base">
-
-        <!-- Animated Server Rack LED Lights (6 Server Blades) -->
-        <span class="led led-green"  style="top: 17.3%; animation-delay: 0.1s;"></span>
-        <span class="led led-yellow" style="top: 17.3%; animation-delay: 0.6s;"></span>
-        <span class="led led-red"    style="top: 17.3%; animation-delay: 0.3s;"></span>
-
-        <span class="led led-green"  style="top: 27.6%; animation-delay: 0.5s;"></span>
-        <span class="led led-yellow" style="top: 27.6%; animation-delay: 0.2s;"></span>
-        <span class="led led-red"    style="top: 27.6%; animation-delay: 0.9s;"></span>
-
-        <span class="led led-green"  style="top: 38.4%; animation-delay: 0.2s;"></span>
-        <span class="led led-yellow" style="top: 38.4%; animation-delay: 0.8s;"></span>
-
-        <span class="led led-green"  style="top: 48.6%; animation-delay: 0.7s;"></span>
-        <span class="led led-yellow" style="top: 48.6%; animation-delay: 0.4s;"></span>
-        <span class="led led-red"    style="top: 48.6%; animation-delay: 0.6s;"></span>
-
-        <span class="led led-green"  style="top: 59.1%; animation-delay: 0.3s;"></span>
-        <span class="led led-yellow" style="top: 59.1%; animation-delay: 0.9s;"></span>
-        <span class="led led-red"    style="top: 59.1%; animation-delay: 0.2s;"></span>
-
-        <span class="led led-green"  style="top: 69.7%; animation-delay: 0.8s;"></span>
-        <span class="led led-yellow" style="top: 69.7%; animation-delay: 0.1s;"></span>
-        <span class="led led-red"    style="top: 69.7%; animation-delay: 0.5s;"></span>
-
-        <!-- High-Resolution Floating Helper Robot + "FIXING SERVER..." (Transparent PNG) -->
-        <div class="scene-robot">
-            <img src="/images/maint-bot.png?v=hd2" alt="Fixing Server Robot">
+    <main class="maint-wrap" role="main">
+        <div class="illustration-stage">
+            <img src="/images/maintenance.png?v=3"
+                 alt="Teknisi sedang melakukan pemeliharaan server SIPALA"
+                 class="scene-base">
+            <span class="server-led led-1" aria-hidden="true"></span>
+            <span class="server-led led-2" aria-hidden="true"></span>
+            <span class="server-led led-3" aria-hidden="true"></span>
+            <span class="server-led led-4" aria-hidden="true"></span>
         </div>
-    </div>
 
-    <h1>Sistem Sedang Dalam Pemeliharaan</h1>
-    <p>
-        Kami sedang melakukan pemeliharaan dan peningkatan performa server SIPALA agar layanan akademik semakin lancar. Silakan coba kembali beberapa saat lagi.
-    </p>
+        <div class="status-pill">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>SIPALA &middot; Pemeliharaan Sistem</span>
+        </div>
 
-    <button type="button" onclick="window.location.reload()" class="btn-reload">
-        Muat Ulang Halaman
-    </button>
+        <h1>Sistem Sedang Dalam Pemeliharaan</h1>
+        <p>
+            Kami sedang melakukan pemeliharaan server agar layanan akademik tetap berjalan optimal. Data pengaduan yang sudah masuk tetap tersimpan dengan aman.
+        </p>
 
+        <button type="button" onclick="window.location.reload()" class="btn-reload">
+            Muat Ulang Halaman
+        </button>
+    </main>
 </body>
 </html>

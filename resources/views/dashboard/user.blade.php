@@ -35,7 +35,7 @@
                     <i class="fas fa-graduation-cap"></i> Layanan Terpadu Sivitas Akademika
                 </span>
                 <span class="hero-badge">
-                    <i class="fas fa-user-tag"></i> {{ $user->userType->label }}
+                    <i class="fas fa-user-tag"></i> {{ $user->userType?->label ?? 'Pengguna' }}
                 </span>
                 @if($user->nomor_identitas)
                     <span class="hero-badge">
@@ -135,10 +135,10 @@
                             <td>
                                 <span class="ticket-num">{{ $ticket->ticket_number }}</span>
                             </td>
-                            <td>{{ $ticket->service->name }}</td>
+                            <td>{{ $ticket->service?->name ?? '-' }}</td>
                             <td>
-                                <span class="badge-status {{ strtolower($ticket->status->name) }}">
-                                    {{ $ticket->status->label }}
+                                <span class="badge-status {{ strtolower($ticket->status?->name ?? 'diajukan') }}">
+                                    {{ $ticket->status?->label ?? '-' }}
                                 </span>
                             </td>
                             <td>
@@ -146,11 +146,11 @@
                                     @if($ticket->sla_status === 'OVERDUE')
                                         <i class="fas fa-exclamation-triangle"></i>
                                     @endif
-                                    {{ $ticket->deadline->format('d M Y') }}
+                                    {{ $ticket->deadline ? $ticket->deadline->format('d M Y') : '—' }}
                                 </span>
                             </td>
                             <td style="color: var(--muted); font-size: 13px;">
-                                {{ $ticket->created_at->format('d M Y H:i') }}
+                                {{ $ticket->created_at?->format('d M Y H:i') ?? '—' }}
                             </td>
                             <td>
                                 <a href="{{ route('user.tickets.show', $ticket) }}" class="btn btn-sm btn-secondary">

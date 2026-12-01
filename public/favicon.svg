@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+    <defs>
+        <linearGradient id="sipalaBg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#071A0E"/>
+            <stop offset="100%" stop-color="#11361E"/>
+        </linearGradient>
+    </defs>
+
+    <!-- Badge Background -->
+    <rect x="6" y="6" width="244" height="244" rx="56" fill="url(#sipalaBg)" stroke="#D4A843" stroke-opacity="0.35" stroke-width="6"/>
+
+    <!-- Official SIPALA Logo (Graduation Cap + Gold Headset) -->
+    <g transform="translate(29.6, 37.8) scale(0.82)">
+        <!-- HEADSET (Gold #D4A843) -->
+        <path d="M 52,90 C 38,106 32,122 30,135" stroke="#D4A843" stroke-width="9" stroke-linecap="round"/>
+        <path d="M 188,90 C 202,106 208,122 210,135" stroke="#D4A843" stroke-width="9" stroke-linecap="round"/>
+
+        <!-- Left Earpad -->
+        <g transform="rotate(-15, 30, 150)">
+            <rect x="18" y="130" width="24" height="40" rx="12" fill="#D4A843"/>
+            <rect x="22" y="134" width="16" height="32" rx="8" fill="#F3E2B5" opacity="0.4"/>
+        </g>
+
+        <!-- Right Earpad -->
+        <g transform="rotate(15, 210, 150)">
+            <rect x="198" y="130" width="24" height="40" rx="12" fill="#D4A843"/>
+            <rect x="202" y="134" width="16" height="32" rx="8" fill="#F3E2B5" opacity="0.4"/>
+        </g>
+
+        <!-- Mic Boom Arm -->
+        <path d="M 33,165 C 33,198 70,214 108,206" stroke="#D4A843" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="114" cy="204" r="10" fill="#D4A843"/>
+        <circle cx="112" cy="202" r="3.8" fill="#F3E2B5" opacity="0.75"/>
+
+        <!-- GRADUATION CAP (MORTARBOARD) -->
+        <path d="M 68,80 L 68,104 C 68,118 94,126 120,126 C 146,126 172,118 172,104 L 172,80 Z" fill="#FFFFFF"/>
+        <path d="M 112,106 C 132,106 156,110 172,104 C 160,115 138,118 118,116 C 114,112 112,108 112,106 Z" fill="#071A0E"/>
+
+        <!-- Mortarboard Diamond Flat Top -->
+        <polygon points="120,18 214,64 120,102 26,64" fill="#FFFFFF"/>
+        <polygon points="26,64 120,102 120,106 26,68" fill="#E2E8F0"/>
+        <polygon points="120,102 214,64 214,68 120,106" fill="#CBD5E1"/>
+    </g>
+</svg>

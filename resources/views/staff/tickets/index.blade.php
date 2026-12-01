@@ -14,6 +14,18 @@
                 Kelola dan tindak lanjuti tiket-tiket yang didelegasikan oleh Manajer Layanan kepada Anda.
             </p>
         </div>
+        @php
+            $qStatus = is_scalar(request('status')) ? (string) request('status') : '';
+            $exportFilters = $qStatus !== '' ? ['status' => $qStatus] : [];
+        @endphp
+        <div class="report-btn-group">
+            <a href="{{ route('staff.reports.export', array_merge($exportFilters, ['format' => 'pdf'])) }}" class="btn-report btn-report-pdf">
+                <i class="fas fa-file-pdf"></i> Laporan PDF
+            </a>
+            <a href="{{ route('staff.reports.export', array_merge($exportFilters, ['format' => 'csv'])) }}" class="btn-report btn-report-csv">
+                <i class="fas fa-file-csv"></i> Laporan CSV
+            </a>
+        </div>
     </div>
 
     <!-- Spesialisasi Saya Info Banner -->
@@ -42,12 +54,12 @@
     <div class="card" style="margin-bottom: 24px; padding: 14px 20px;">
         <form method="GET" action="{{ route('staff.tickets.index') }}" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
             <span style="font-size: 14px; font-weight: 600; color: var(--gray-700);">Filter Status:</span>
-            <a href="{{ route('staff.tickets.index') }}" class="btn btn-sm {{ !request('status') ? 'btn-primary' : 'btn-outline' }}">
+            <a href="{{ route('staff.tickets.index') }}" class="btn btn-sm {{ $qStatus === '' ? 'btn-primary' : 'btn-outline' }}">
                 Semua
             </a>
             @foreach($statuses as $st)
                 <a href="{{ route('staff.tickets.index', ['status' => $st->name]) }}" 
-                   class="btn btn-sm {{ request('status') == $st->name ? 'btn-primary' : 'btn-outline' }}">
+                   class="btn btn-sm {{ $qStatus === (string) $st->name ? 'btn-primary' : 'btn-outline' }}">
                     {{ $st->label }}
                 </a>
             @endforeach
@@ -79,20 +91,20 @@
                                 {{ $ticket->ticket_number }}
                             </a>
                             <div style="font-size: 12px; color: var(--gray-400);">
-                                {{ $ticket->created_at->translatedFormat('d M, H:i') }}
+                                {{ $ticket->created_at?->translatedFormat('d M, H:i') ?? '—' }}
                             </div>
                         </td>
                         <td>
-                            <div style="font-weight: 600; color: var(--gray-900);">{{ $ticket->user->nama }}</div>
-                            <div style="font-size: 12px; color: var(--gray-500);"><span style="font-variant-numeric: tabular-nums;">{{ $ticket->user->nomor_identitas }}</span></div>
+                            <div style="font-weight: 600; color: var(--gray-900);">{{ $ticket->user?->nama ?? '-' }}</div>
+                            <div style="font-size: 12px; color: var(--gray-500);"><span style="font-variant-numeric: tabular-nums;">{{ $ticket->user?->nomor_identitas ?? '-' }}</span></div>
                         </td>
                         <td>
                             <div style="font-weight: 600; color: var(--gray-800); font-size: 14px;">{{ $ticket->subject }}</div>
-                            <div style="font-size: 12px; color: var(--primary);">{{ $ticket->service->name }}</div>
+                            <div style="font-size: 12px; color: var(--primary);">{{ $ticket->service?->name ?? '-' }}</div>
                         </td>
                         <td style="text-align: center;">
                             @php
-                                $badgeClass = match($ticket->status->name) {
+                                $badgeClass = match($ticket->status?->name) {
                                     'DIAJUKAN' => 'diajukan',
                                     'DIVERIFIKASI' => 'diverifikasi',
                                     'DIPROSES' => 'diproses',
@@ -101,7 +113,7 @@
                                     default => 'diajukan'
                                 };
                             @endphp
-                            <span class="badge-status {{ $badgeClass }}">{{ $ticket->status->label }}</span>
+                            <span class="badge-status {{ $badgeClass }}">{{ $ticket->status?->label ?? '-' }}</span>
                         </td>
                         <td style="text-align: center;">
                             <span class="badge-sla {{ match($ticket->sla_status) { 'OVERDUE' => 'overdue', 'NEAR_DEADLINE' => 'near', 'COMPLETED' => 'completed', default => 'normal' } }}">
@@ -159,16 +171,16 @@
                     @foreach($specialtyTickets as $stk)
                     <tr>
                         <td><span class="ticket-num">{{ $stk->ticket_number }}</span></td>
-                        <td>{{ $stk->user->nama }}</td>
+                        <td>{{ $stk->user?->nama ?? '-' }}</td>
                         <td>
                             <span style="background: var(--primary-50); color: var(--primary); padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 12px;">
-                                {{ $stk->service->name }}
+                                {{ $stk->service?->name ?? '-' }}
                             </span>
                         </td>
                         <td style="font-size: 14px;">{{ $stk->subject }}</td>
                         <td style="text-align: center;">
-                            <span class="badge-status {{ $stk->status->name === 'DIAJUKAN' ? 'diajukan' : 'diverifikasi' }}">
-                                {{ $stk->status->label }}
+                            <span class="badge-status {{ $stk->status?->name === 'DIAJUKAN' ? 'diajukan' : 'diverifikasi' }}">
+                                {{ $stk->status?->label ?? '-' }}
                             </span>
                         </td>
                         <td style="text-align: center;">

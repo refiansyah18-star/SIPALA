@@ -102,22 +102,22 @@ class User extends Authenticatable
 
     public function isMahasiswa(): bool
     {
-        return $this->userType->name === UserType::MAHASISWA;
+        return $this->userType?->name === UserType::MAHASISWA;
     }
 
     public function isAlumni(): bool
     {
-        return $this->userType->name === UserType::ALUMNI;
+        return $this->userType?->name === UserType::ALUMNI;
     }
 
     public function isDosenPegawai(): bool
     {
-        return $this->userType->name === UserType::DOSEN_PEGAWAI;
+        return $this->userType?->name === UserType::DOSEN_PEGAWAI;
     }
 
     public function isStaff(): bool
     {
-        return $this->userType->name === UserType::STAFF;
+        return $this->userType?->name === UserType::STAFF;
     }
 
     /**
@@ -125,7 +125,7 @@ class User extends Authenticatable
      */
     public function isAdmin(): bool
     {
-        return $this->userType->name === UserType::ADMIN;
+        return $this->userType?->name === UserType::ADMIN;
     }
 
     /**
@@ -133,7 +133,7 @@ class User extends Authenticatable
      */
     public function isSuperAdmin(): bool
     {
-        return $this->userType->name === UserType::SUPER_ADMIN;
+        return $this->userType?->name === UserType::SUPER_ADMIN;
     }
 
     /**
@@ -141,11 +141,11 @@ class User extends Authenticatable
      */
     public function isPengelola(): bool
     {
-        return in_array($this->userType->name, [
+        return in_array($this->userType?->name, [
             UserType::SUPER_ADMIN,
             UserType::ADMIN,
             UserType::STAFF,
-        ]);
+        ], true);
     }
 
     /**
@@ -153,11 +153,11 @@ class User extends Authenticatable
      */
     public function isEndUser(): bool
     {
-        return in_array($this->userType->name, [
+        return in_array($this->userType?->name, [
             UserType::MAHASISWA,
             UserType::ALUMNI,
             UserType::DOSEN_PEGAWAI,
-        ]);
+        ], true);
     }
 
     /**

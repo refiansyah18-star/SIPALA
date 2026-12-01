@@ -267,6 +267,13 @@ class LoginController extends Controller
             ]);
         }
 
+        // Saat mode maintenance aktif, hanya Admin/Super Admin yang diizinkan masuk
+        if (app()->isDownForMaintenance() && !($user->isSuperAdmin() || $user->isAdmin())) {
+            throw ValidationException::withMessages([
+                'login' => ['Sistem sedang dalam pemeliharaan. Hanya Administrator PUSTIKOM yang dapat masuk saat ini.'],
+            ]);
+        }
+
         // Bersihkan penghitung percobaan gagal setelah login berhasil
         RateLimiter::clear($this->throttleKey($request));
 
@@ -352,6 +359,14 @@ class LoginController extends Controller
             Auth::logout();
             throw ValidationException::withMessages([
                 'login' => ['Akun Anda tidak aktif. Silakan hubungi administrator.'],
+            ]);
+        }
+
+        // Saat mode maintenance aktif, hanya Admin/Super Admin yang diizinkan masuk
+        if (app()->isDownForMaintenance() && !($user->isSuperAdmin() || $user->isAdmin())) {
+            Auth::logout();
+            throw ValidationException::withMessages([
+                'login' => ['Sistem sedang dalam pemeliharaan. Hanya Administrator PUSTIKOM yang dapat masuk saat ini.'],
             ]);
         }
 

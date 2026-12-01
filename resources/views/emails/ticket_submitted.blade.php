@@ -110,7 +110,7 @@
 
             <div class="card-box">
                 <div class="greeting">
-                    Halo, {{ strtoupper($user->nama) }}!
+                    Halo, {{ strtoupper($user?->nama ?? 'PEMOHON') }}!
                 </div>
 
                 <div class="intro-text">
@@ -130,12 +130,12 @@
                         <span class="detail-label">Judul:</span> {{ $ticket->subject }}
                     </div>
                     <div class="detail-row">
-                        <span class="detail-label">Kategori:</span> {{ $ticket->category->name }} &rsaquo; {{ $service->name }}
+                        <span class="detail-label">Kategori:</span> {{ $ticket->category?->name ?? '-' }} &rsaquo; {{ $service?->name ?? '-' }}
                     </div>
                     <div class="detail-row">
                         <span class="detail-label">Estimasi SLA:</span> {{ $ticket->sla_duration }} {{ str_replace('_', ' ', $ticket->sla_unit) }}
                     </div>
-                    @if($user->programStudy)
+                    @if($user?->programStudy)
                     <div class="detail-row">
                         <span class="detail-label">Fakultas/Jurusan:</span> {{ $user->programStudy->name }}
                     </div>

@@ -69,7 +69,11 @@ class CategoryController extends Controller
             return redirect()->route('admin.categories.index')->with('error', 'Kategori tidak dapat dihapus karena masih memiliki layanan atau tiket terkait. Silakan nonaktifkan kategori alih-alih menghapus.');
         }
 
-        $category->delete();
+        try {
+            $category->delete();
+        } catch (\Illuminate\Database\QueryException $e) {
+            return redirect()->route('admin.categories.index')->with('error', 'Kategori tidak dapat dihapus karena masih memiliki layanan atau tiket terkait.');
+        }
 
         return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil dihapus.');
     }

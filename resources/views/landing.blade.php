@@ -5,13 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SIPALA — Sistem Pengaduan dan Layanan Akademik</title>
     <meta name="description" content="SIPALA adalah sistem layanan dan pengaduan akademik universitas untuk mahasiswa, dosen, tenaga kependidikan, dan alumni.">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=2">
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=2">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}?v=2">
     <link rel="preload" as="image" href="{{ asset('images/gedung-kampus.jpg') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        @font-face { font-family: 'Plus Jakarta Sans'; src: url('/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-        @font-face { font-family: 'Plus Jakarta Sans'; src: url('/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
-        @font-face { font-family: 'Plus Jakarta Sans'; src: url('/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
-        @font-face { font-family: 'Plus Jakarta Sans'; src: url('/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+        @font-face { font-family: 'Plus Jakarta Sans'; src: url('{{ asset('fonts/plus-jakarta-sans/plus-jakarta-sans-latin-400-normal.woff2') }}') format('woff2'); font-weight: 400; font-display: swap; }
+        @font-face { font-family: 'Plus Jakarta Sans'; src: url('{{ asset('fonts/plus-jakarta-sans/plus-jakarta-sans-latin-500-normal.woff2') }}') format('woff2'); font-weight: 500; font-display: swap; }
+        @font-face { font-family: 'Plus Jakarta Sans'; src: url('{{ asset('fonts/plus-jakarta-sans/plus-jakarta-sans-latin-600-normal.woff2') }}') format('woff2'); font-weight: 600; font-display: swap; }
+        @font-face { font-family: 'Plus Jakarta Sans'; src: url('{{ asset('fonts/plus-jakarta-sans/plus-jakarta-sans-latin-700-normal.woff2') }}') format('woff2'); font-weight: 700; font-display: swap; }
 
         /* Palet & tipografi konsisten dengan dashboard (layouts/app.blade.php) */
         :root {
@@ -194,27 +197,56 @@
         .panel-head span { font-size: 12.5px; color: var(--subtle); font-weight: 500; }
         .panel-body { padding: 22px; }
 
-        /* Donut */
-        .donut-wrap { display: flex; align-items: center; gap: 32px; }
-        .donut { position: relative; width: 164px; height: 164px; flex-shrink: 0; }
-        .donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-        .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        .donut-center strong { font-size: 26px; font-weight: 700; line-height: 1.1; }
-        .donut-center span { font-size: 12px; color: var(--muted); }
-        .legend { list-style: none; flex: 1; display: flex; flex-direction: column; gap: 10px; }
-        .legend li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-        .legend .dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-        .legend .name { flex: 1; color: var(--ink); font-weight: 500; }
-        .legend .num { font-weight: 600; color: var(--ink); }
-        .legend .pct { width: 48px; text-align: right; color: var(--subtle); font-size: 13px; }
+        /* Donut & Interactive Vertical Bar Chart */
+        .donut-wrap { display: flex; align-items: center; gap: 28px; }
+        @media (max-width: 520px) { .donut-wrap { flex-direction: column; } }
+        .donut { position: relative; width: 168px; height: 168px; flex-shrink: 0; }
+        .donut svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+        .donut-center {
+            position: absolute; inset: 22px; border-radius: 50%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 6px; user-select: none;
+        }
+        .donut-center strong { font-size: 24px; font-weight: 800; line-height: 1.1; transition: color .15s ease; }
+        .donut-center span { font-size: 12px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+        .donut-center small { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
 
-        /* Bar list */
-        .bar-list { list-style: none; display: flex; flex-direction: column; gap: 15px; }
-        .bar-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; margin-bottom: 6px; }
-        .bar-row span:first-child { color: var(--ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .bar-row span:last-child { font-weight: 600; flex-shrink: 0; }
-        .bar-track { height: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
-        .bar-fill { height: 100%; border-radius: 999px; background: var(--primary); }
+        .sipala-legend { list-style: none; flex: 1; display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; padding: 0; }
+        .sipala-legend-item {
+            display: flex; align-items: center; gap: 9px; font-size: 13.5px;
+            padding: 6px 10px; border-radius: 8px; cursor: pointer;
+            border: 1px solid transparent; transition: background .15s ease;
+        }
+        .sipala-legend-item:hover { background: var(--surface-alt); }
+        .sipala-legend-item.is-active { background: var(--primary-soft); border-color: rgba(10, 94, 61, 0.22); font-weight: 600; }
+        .sipala-legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+        .sipala-legend-name { flex: 1; color: var(--ink); font-weight: 500; }
+        .sipala-legend-count { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+        .sipala-legend-pct { width: 48px; text-align: right; color: var(--subtle); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+
+        .sipala-vbar-stage {
+            display: flex; align-items: flex-end; justify-content: space-around;
+            gap: 12px; width: 100%; height: 178px; padding-top: 8px;
+        }
+        .sipala-vbar-col {
+            flex: 1; min-width: 0; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+            cursor: pointer; padding: 6px 4px; border-radius: 10px;
+            transition: background .15s ease, opacity .2s ease;
+        }
+        .sipala-vbar-col:hover, .sipala-vbar-col.is-active { background: var(--surface-alt); }
+        .sipala-vbar-col.is-dimmed { opacity: 0.42; }
+        .sipala-vbar-val { font-size: 12.5px; font-weight: 700; color: var(--ink); margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+        .sipala-vbar-track {
+            width: 100%; max-width: 38px; flex: 1; background: var(--sunken);
+            border-radius: 8px 8px 4px 4px; display: flex; align-items: flex-end; overflow: hidden;
+        }
+        .sipala-vbar-fill { width: 100%; border-radius: 8px 8px 4px 4px; transition: height .35s ease; }
+        .sipala-vbar-pct { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 5px; font-variant-numeric: tabular-nums; }
+        .sipala-vbar-label {
+            font-size: 11.5px; font-weight: 600; color: var(--ink); margin-top: 2px;
+            max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+        }
 
         .empty { text-align: center; color: var(--subtle); font-size: 14px; padding: 28px 12px; }
         .empty i { display: block; font-size: 22px; margin-bottom: 8px; color: #C3CCC7; }
@@ -311,9 +343,162 @@
         .footer-grid ul a:hover { color: #fff; }
         .footer-bottom { border-top: 1px solid rgba(255, 255, 255, 0.10); padding-top: 18px; font-size: 12.5px; color: rgba(255, 255, 255, 0.55); text-align: center; }
 
+        /* ---------- Lacak Tiket (Ticket Tracker) ---------- */
+        .tracker-section {
+            padding: 44px 0 12px;
+        }
+        .tracker-card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            box-shadow: 0 12px 32px -12px rgba(10, 94, 61, 0.14), 0 2px 6px rgba(14, 66, 62, 0.04);
+            padding: 28px 30px;
+        }
+        .tracker-header {
+            display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .tracker-header h2 {
+            font-size: 22px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink);
+            display: flex; align-items: center; gap: 10px; margin-bottom: 4px;
+        }
+        .tracker-header h2 i { color: var(--primary); }
+        .tracker-header p { font-size: 14px; color: var(--muted); }
+        .tracker-form {
+            display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap;
+        }
+        .tracker-input-wrap {
+            flex: 1; min-width: 240px; position: relative;
+        }
+        .tracker-input-wrap i {
+            position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+            color: var(--subtle); font-size: 15px; pointer-events: none;
+        }
+        .tracker-input {
+            width: 100%; height: 48px; padding: 0 16px 0 44px;
+            border-radius: 12px; border: 1.5px solid var(--line);
+            background: var(--surface-alt); color: var(--ink);
+            font-family: inherit; font-size: 14.5px; font-weight: 600;
+            transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+        }
+        .tracker-input:focus {
+            outline: none; border-color: var(--primary); background: var(--surface);
+            box-shadow: 0 0 0 4px rgba(10, 94, 61, 0.10);
+        }
+        .tracker-result {
+            margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line);
+        }
+        .tracker-meta-top {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .tracker-ticket-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 5px 12px; border-radius: 8px;
+            background: var(--primary-soft); color: var(--primary);
+            font-size: 13px; font-weight: 700; letter-spacing: 0.03em;
+        }
+        .tracker-service-title {
+            font-size: 19px; font-weight: 700; color: var(--ink); margin-top: 8px; line-height: 1.3;
+        }
+        .tracker-sub-meta {
+            font-size: 13px; color: var(--muted); margin-top: 4px;
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .tracker-info-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+            background: var(--surface-alt); border: 1px solid var(--line); border-radius: 14px;
+            padding: 14px 18px; margin-bottom: 24px;
+        }
+        .tracker-info-item small {
+            display: block; font-size: 11.5px; font-weight: 600; color: var(--subtle);
+            text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px;
+        }
+        .tracker-info-item strong {
+            display: block; font-size: 13.5px; font-weight: 700; color: var(--ink);
+        }
+
+        /* 4-Stage Stepper */
+        .track-stepper {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+            margin-bottom: 24px;
+        }
+        .track-step {
+            position: relative; padding: 16px; border-radius: 14px;
+            border: 1.5px solid var(--line); background: var(--surface);
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .track-step.is-done {
+            border-color: rgba(30, 158, 99, 0.35); background: #F4FBF7;
+        }
+        .track-step.is-active {
+            border-color: var(--primary); background: var(--primary-soft);
+            box-shadow: 0 6px 18px -8px rgba(10, 94, 61, 0.30);
+        }
+        .track-step.is-rejected {
+            border-color: rgba(216, 70, 59, 0.45); background: #FDF3F2;
+        }
+        .track-step-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        }
+        .track-step-icon {
+            width: 34px; height: 34px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 700;
+            background: var(--sunken); color: var(--subtle);
+        }
+        .track-step.is-done .track-step-icon { background: #1E9E63; color: #fff; }
+        .track-step.is-active .track-step-icon { background: var(--primary); color: #fff; }
+        .track-step.is-rejected .track-step-icon { background: #D8463B; color: #fff; }
+        .track-step-badge {
+            font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+            background: var(--sunken); color: var(--subtle);
+        }
+        .track-step.is-done .track-step-badge { background: #DDEFE4; color: #0A5E3D; }
+        .track-step.is-active .track-step-badge { background: var(--primary); color: #fff; }
+        .track-step.is-rejected .track-step-badge { background: #FBE2DF; color: #972A22; }
+        .track-step-title { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+        .track-step-desc { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+        .track-step-time {
+            font-size: 11.5px; font-weight: 600; color: var(--primary); margin-top: auto; padding-top: 6px;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .track-step.is-rejected .track-step-time { color: #972A22; }
+
+        /* Timeline Riwayat Update */
+        .track-timeline-box {
+            background: var(--surface-alt); border: 1px solid var(--line); border-radius: 14px;
+            padding: 18px 20px;
+        }
+        .track-timeline-box h4 {
+            font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 14px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .track-timeline-list {
+            list-style: none; display: flex; flex-direction: column; gap: 12px;
+        }
+        .track-timeline-item {
+            display: flex; align-items: flex-start; gap: 12px;
+            padding-bottom: 12px; border-bottom: 1px dashed var(--line);
+        }
+        .track-timeline-item:last-child { padding-bottom: 0; border-bottom: 0; }
+        .track-timeline-dot {
+            width: 10px; height: 10px; border-radius: 50%; background: var(--primary);
+            margin-top: 6px; flex-shrink: 0;
+        }
+        .track-timeline-content { flex: 1; }
+        .track-timeline-top {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+        }
+        .track-timeline-top strong { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+        .track-timeline-top span { font-size: 12px; font-weight: 600; color: var(--subtle); }
+        .track-timeline-note { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
         /* ---------- Responsive ---------- */
         @media (max-width: 1024px) {
             .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .tracker-info-grid { grid-template-columns: repeat(2, 1fr); }
+            .track-stepper { grid-template-columns: repeat(2, 1fr); }
             .panel-grid { grid-template-columns: 1fr; }
             .category-table { grid-template-columns: repeat(2, 1fr); }
             .category-item:nth-child(3n) { border-right: 1px solid var(--line); }
@@ -327,6 +512,9 @@
             .hero-content { padding: 44px 0 56px; }
             .hero-content h1 { font-size: 34px; }
             .hero-content h1 span { font-size: 20px; }
+            .tracker-card { padding: 20px 18px; }
+            .tracker-info-grid { grid-template-columns: 1fr; }
+            .track-stepper { grid-template-columns: 1fr; }
             .section { padding: 52px 0; }
             .section-head { flex-direction: column; align-items: flex-start; }
             .section-head h2 { font-size: 24px; }
@@ -370,6 +558,7 @@
         </a>
 
         <nav class="main-nav">
+            <a href="#lacak-tiket">Lacak Tiket</a>
             <a href="#kinerja">Kinerja Layanan</a>
             <a href="#alur">Alur Pengerjaan</a>
             <a href="#layanan">Kategori Layanan</a>
@@ -399,8 +588,159 @@
                 @else
                     <a href="{{ route('login') }}" class="btn btn-gold"><i class="fas fa-arrow-right-to-bracket"></i> Masuk &amp; Ajukan</a>
                 @endauth
+                <a href="#lacak-tiket" class="btn btn-glass"><i class="fas fa-magnifying-glass-location"></i> Lacak Status Tiket</a>
                 <a href="#kinerja" class="btn btn-glass"><i class="fas fa-chart-pie"></i> Lihat Statistik</a>
             </div>
+        </div>
+    </div>
+</section>
+
+{{-- ================= LACAK STATUS TIKET ================= --}}
+<section class="tracker-section" id="lacak-tiket">
+    <div class="container">
+        <div class="tracker-card">
+            <div class="tracker-header">
+                <div>
+                    <h2><i class="fas fa-magnifying-glass-location"></i> Lacak Status Tiket Pengaduan</h2>
+                    <p>Masukkan nomor tiket Anda (contoh: <code>SIPALA-2026-000001</code>) untuk memantau tahapan verifikasi, pengerjaan staf, dan target penyelesaian (SLA).</p>
+                </div>
+            </div>
+
+            <form method="GET" action="{{ route('landing') }}#lacak-tiket" class="tracker-form">
+                <div class="tracker-input-wrap">
+                    <i class="fas fa-ticket"></i>
+                    <input
+                        type="text"
+                        name="track"
+                        value="{{ $trackQuery ?? '' }}"
+                        class="tracker-input"
+                        placeholder="Masukkan Nomor Tiket (misal: SIPALA-2026-000001)"
+                        aria-label="Nomor Tiket"
+                        required
+                    >
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search"></i> Lacak Tiket
+                </button>
+                @if(!empty($trackQuery))
+                    <a href="{{ route('landing') }}#lacak-tiket" class="btn" style="background: var(--sunken); color: var(--ink);">
+                        Reset
+                    </a>
+                @endif
+            </form>
+
+            @if(!empty($trackQuery))
+                <div class="tracker-result">
+                    @if(!empty($trackedData))
+                        <div class="tracker-meta-top">
+                            <div>
+                                <span class="tracker-ticket-badge">
+                                    <i class="fas fa-hashtag"></i> {{ $trackedData['ticket_number'] }}
+                                </span>
+                                <div class="tracker-service-title">{{ $trackedData['service_name'] }}</div>
+                                <div class="tracker-sub-meta">
+                                    <span><i class="fas fa-folder-open" style="color: var(--primary);"></i> {{ $trackedData['category_name'] }}</span>
+                                    <span>&bull;</span>
+                                    <span><i class="fas fa-user-shield" style="color: var(--primary);"></i> Pemohon: <strong>{{ $trackedData['masked_requester'] }}</strong> ({{ $trackedData['requester_role'] }})</span>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                @if(!empty($trackedData['can_open_detail']))
+                                    <a href="{{ route('user.tickets.show', $trackedData['ticket']) }}" class="btn btn-primary" style="padding: 9px 16px; font-size: 13.5px;">
+                                        <i class="fas fa-comments"></i> Buka Detail &amp; Chat
+                                    </a>
+                                @else
+                                    <a href="{{ route('login') }}" class="btn btn-primary" style="padding: 9px 16px; font-size: 13.5px;">
+                                        <i class="fas fa-lock"></i> Masuk untuk Detail &amp; Chat
+                                    </a>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="tracker-info-grid">
+                            <div class="tracker-info-item">
+                                <small>Status Saat Ini</small>
+                                <strong>{{ $trackedData['status_label'] }}</strong>
+                            </div>
+                            <div class="tracker-info-item">
+                                <small>Waktu Pengajuan</small>
+                                <strong>{{ $trackedData['created_at_fmt'] }}</strong>
+                            </div>
+                            <div class="tracker-info-item">
+                                <small>Target Penyelesaian (SLA)</small>
+                                <strong>{{ $trackedData['sla_target_text'] }} ({{ $trackedData['deadline_fmt'] }})</strong>
+                            </div>
+                            <div class="tracker-info-item">
+                                <small>Keterangan SLA &amp; Update</small>
+                                <strong>{{ $trackedData['sla_badge_label'] }}</strong>
+                            </div>
+                        </div>
+
+                        {{-- 4-Stage Visual Stepper --}}
+                        <div class="track-stepper" aria-label="Tahapan progres tiket">
+                            @foreach($trackedData['steps'] as $idx => $step)
+                                @php
+                                    $stepClass = match($step['state']) {
+                                        'done'     => 'is-done',
+                                        'active'   => 'is-active',
+                                        'rejected' => 'is-rejected',
+                                        default    => 'is-pending',
+                                    };
+                                    $stepBadgeText = match($step['state']) {
+                                        'done'     => 'Selesai',
+                                        'active'   => 'Tahap Saat Ini',
+                                        'rejected' => 'Ditolak',
+                                        'skipped'  => 'Dilewati',
+                                        default    => 'Menunggu',
+                                    };
+                                @endphp
+                                <div class="track-step {{ $stepClass }}">
+                                    <div class="track-step-head">
+                                        <span class="track-step-icon">
+                                            <i class="fas {{ $step['icon'] }}"></i>
+                                        </span>
+                                        <span class="track-step-badge">{{ $stepBadgeText }}</span>
+                                    </div>
+                                    <div class="track-step-title">{{ $idx + 1 }}. {{ $step['label'] }}</div>
+                                    <div class="track-step-desc">{{ $step['desc'] }}</div>
+                                    <div class="track-step-time">
+                                        @if($step['time'])
+                                            <i class="fas fa-clock"></i> {{ $step['time'] }}
+                                        @else
+                                            <span style="color: var(--subtle); font-weight: 500;">Belum mencapai tahap ini</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        {{-- Riwayat Waktu Update --}}
+                        <div class="track-timeline-box">
+                            <h4><i class="fas fa-clock-rotate-left" style="color: var(--primary);"></i> Riwayat Waktu Pembaruan Tiket</h4>
+                            <ul class="track-timeline-list">
+                                @foreach($trackedData['timeline'] as $item)
+                                    <li class="track-timeline-item">
+                                        <span class="track-timeline-dot"></span>
+                                        <div class="track-timeline-content">
+                                            <div class="track-timeline-top">
+                                                <strong>Status: {{ $item['status_label'] }} <span style="font-weight: 500; color: var(--muted);">({{ $item['actor'] }})</span></strong>
+                                                <span>{{ $item['time'] }}</span>
+                                            </div>
+                                            <div class="track-timeline-note">{{ $item['note'] }}</div>
+                                        </div>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @else
+                        <div class="empty" style="background: #FDF3F2; border: 1px solid rgba(216, 70, 59, 0.30); border-radius: 14px; color: #972A22; padding: 22px;">
+                            <i class="fas fa-circle-exclamation" style="color: #D8463B;"></i>
+                            <strong>Nomor tiket "{{ $trackQuery }}" tidak ditemukan.</strong>
+                            <p style="margin-top: 4px; font-size: 13.5px;">Pastikan nomor tiket yang Anda masukkan sudah sesuai (contoh: <code>SIPALA-2026-000001</code>).</p>
+                        </div>
+                    @endif
+                </div>
+            @endif
         </div>
     </div>
 </section>
@@ -440,41 +780,23 @@
         </div>
 
         <div class="panel-grid">
-            <div class="panel">
+            <div class="panel" id="landingDonutChart">
                 <div class="panel-head">
-                    <h3>Status seluruh tiket</h3>
-                    <span>{{ $fmt($totalTickets) }} tiket</span>
+                    <h3>Tiket per kategori</h3>
+                    <span data-donut-meta>{{ $fmt($totalTickets) }} tiket</span>
                 </div>
                 <div class="panel-body">
                     @if($totalTickets > 0)
                         <div class="donut-wrap">
                             <div class="donut">
-                                <svg viewBox="0 0 120 120" aria-hidden="true">
-                                    <circle cx="60" cy="60" r="46" fill="none" stroke="#F1EEE4" stroke-width="16"/>
-                                    @foreach($distribution as $d)
-                                        @if($d['pct'] > 0)
-                                            <circle cx="60" cy="60" r="46" fill="none" pathLength="100"
-                                                    stroke="{{ $d['color'] }}" stroke-width="16"
-                                                    stroke-dasharray="{{ $d['pct'] }} {{ 100 - $d['pct'] }}"
-                                                    stroke-dashoffset="{{ -$d['offset'] }}"/>
-                                        @endif
-                                    @endforeach
-                                </svg>
-                                <div class="donut-center">
-                                    <strong>{{ $fmt($totalTickets) }}</strong>
-                                    <span>tiket</span>
+                                <svg viewBox="0 0 120 120" data-donut-svg aria-label="Diagram Donat Tiket per Kategori"></svg>
+                                <div class="donut-center" data-donut-center>
+                                    <strong data-donut-value>{{ $fmt($totalTickets) }}</strong>
+                                    <span data-donut-label>Total Tiket</span>
+                                    <small data-donut-sub>Arahkan kursor</small>
                                 </div>
                             </div>
-                            <ul class="legend">
-                                @foreach($distribution as $d)
-                                    <li>
-                                        <span class="dot" style="background: {{ $d['color'] }};"></span>
-                                        <span class="name">{{ $d['label'] }}</span>
-                                        <span class="num">{{ $fmt($d['count']) }}</span>
-                                        <span class="pct">{{ number_format($d['pct'], 1, ',', '.') }}%</span>
-                                    </li>
-                                @endforeach
-                            </ul>
+                            <ul class="sipala-legend" data-donut-legend></ul>
                         </div>
                     @else
                         <div class="empty"><i class="fas fa-chart-pie"></i>Belum ada tiket yang tercatat.</div>
@@ -482,27 +804,14 @@
                 </div>
             </div>
 
-            <div class="panel">
+            <div class="panel" id="landingBarChart">
                 <div class="panel-head">
-                    <h3>Layanan paling sering diajukan</h3>
-                    <span>5 teratas</span>
+                    <h3>Status seluruh tiket</h3>
+                    <span data-bar-info>{{ $fmt($totalTickets) }} tiket</span>
                 </div>
                 <div class="panel-body">
-                    @if($topServices->isNotEmpty())
-                        @php $maxCount = $topServices->max('tickets_count'); @endphp
-                        <ul class="bar-list">
-                            @foreach($topServices as $service)
-                                <li>
-                                    <div class="bar-row">
-                                        <span>{{ $service->name }}</span>
-                                        <span>{{ $fmt($service->tickets_count) }}</span>
-                                    </div>
-                                    <div class="bar-track">
-                                        <div class="bar-fill" style="width: {{ round($service->tickets_count / $maxCount * 100) }}%;"></div>
-                                    </div>
-                                </li>
-                            @endforeach
-                        </ul>
+                    @if($totalTickets > 0)
+                        <div class="sipala-vbar-stage" data-bar-stage></div>
                     @else
                         <div class="empty"><i class="fas fa-chart-bar"></i>Belum ada data pengajuan layanan.</div>
                     @endif
@@ -694,5 +1003,22 @@
     </div>
 </footer>
 
+<script src="{{ asset('js/sipala-charts.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.SipalaCharts) {
+            SipalaCharts.initDonut({
+                containerId: 'landingDonutChart',
+                totalLabel: 'Total Tiket',
+                items: @json($categoryChart ?? [])
+            });
+            SipalaCharts.initBar({
+                containerId: 'landingBarChart',
+                defaultBadge: '{{ $fmt($totalTickets) }} tiket',
+                items: @json($distribution ?? [])
+            });
+        }
+    });
+</script>
 </body>
 </html>

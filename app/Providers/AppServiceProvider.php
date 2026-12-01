@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\NotificationService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
 
@@ -31,10 +32,14 @@ class AppServiceProvider extends ServiceProvider
             $this->app->terminating(function () {
                 try {
                     if (Cache::add('sipala_auto_rating_reminder_check', true, now()->addHours(6))) {
-                        app(NotificationService::class)->sendDueRatingReminders(7, false);
+                        Cache::lock('sipala_rating_reminder_dispatch', 120)->get(function () {
+                            app(NotificationService::class)->sendDueRatingReminders(7, false);
+                        });
                     }
                 } catch (Throwable $e) {
-                    // Abaikan agar tidak mengganggu request pengguna
+                    Log::warning('Pengecekan pengingat rating otomatis gagal', [
+                        'error' => $e->getMessage(),
+                    ]);
                 }
             });
         }

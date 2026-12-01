@@ -18,18 +18,20 @@ class RatingController extends Controller
      */
     public function index(Request $request)
     {
-        $query = TicketRating::with(['ticket.service.category', 'ticket.user', 'user'])
+        $query = TicketRating::with(['ticket.service.category', 'ticket.category', 'ticket.user.userType', 'user'])
             ->latest('created_at');
 
         // Filter by rating score (1-5)
-        if ($request->filled('score')) {
-            $query->where('rating', $request->score);
+        $score = $this->scalarStringInput($request, 'score');
+        if ($score !== '' && ctype_digit($score)) {
+            $query->where('rating', (int) $score);
         }
 
         // Filter by category
-        if ($request->filled('category_id')) {
-            $query->whereHas('ticket', function ($q) use ($request) {
-                $q->where('category_id', $request->category_id);
+        $categoryId = $this->scalarStringInput($request, 'category_id');
+        if ($categoryId !== '' && ctype_digit($categoryId)) {
+            $query->whereHas('ticket', function ($q) use ($categoryId) {
+                $q->where('category_id', (int) $categoryId);
             });
         }
 

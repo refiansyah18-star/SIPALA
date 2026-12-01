@@ -30,8 +30,9 @@ class TicketController extends Controller
             ->latest('created_at');
 
         // Optional filter by status
-        if ($request->filled('status')) {
-            $assignedQuery->whereHas('status', fn($q) => $q->where('name', $request->status));
+        $status = $this->scalarStringInput($request, 'status');
+        if ($status !== '') {
+            $assignedQuery->whereHas('status', fn($q) => $q->where('name', $status));
         }
 
         $assignedTickets = $assignedQuery->paginate(15, ['*'], 'assigned_page')->withQueryString();
@@ -47,6 +48,37 @@ class TicketController extends Controller
         $statuses = Status::ordered()->get();
 
         return view('staff.tickets.index', compact('assignedTickets', 'specialtyTickets', 'statuses'));
+    }
+
+    /**
+     * Ekspor laporan tiket tugas Staf dalam format PDF atau CSV.
+     */
+    public function exportReport(Request $request, \App\Services\TicketReportExporter $exporter)
+    {
+        $formatInput = strtolower($this->scalarStringInput($request, 'format', 'pdf'));
+        $format = in_array($formatInput, ['pdf', 'csv'], true) ? $formatInput : 'pdf';
+
+        $user = auth()->user();
+        $query = Ticket::assignedTo($user->id)
+            ->with(['service.category', 'category', 'status', 'user.userType', 'latestAssignment.staff', 'assignments.staff'])
+            ->latest('created_at');
+
+        $filterInfo = 'Semua Tiket Tugas Staf';
+        $status = $this->scalarStringInput($request, 'status');
+        if ($status !== '') {
+            $query->whereHas('status', fn($q) => $q->where('name', $status));
+            $filterInfo = 'Status: ' . $status;
+        }
+
+        $tickets = $query->get();
+
+        return $exporter->export($tickets, $format, [
+            'scope_slug' => 'Staf',
+            'title' => 'LAPORAN PENANGANAN TIKET TUGAS STAF',
+            'subtitle' => 'SIPALA — UIN Siber Syekh Nurjati Cirebon',
+            'printed_by' => $user->nama . ' (Staf Penanganan)',
+            'filter_info' => $filterInfo,
+        ]);
     }
 
     /**
@@ -112,24 +144,44 @@ class TicketController extends Controller
             'resolution_note' => 'required_if:status,' . Status::SELESAI . '|nullable|string|max:2000',
             'proofs' => 'nullable|array|max:5',
             'proofs.*' => 'file|max:5120|mimes:pdf,jpg,jpeg,png|mimetypes:application/pdf,image/jpeg,image/png',
+        ], [
+            'proofs.max' => 'Jumlah berkas bukti penyelesaian maksimal 5 berkas.',
+            'proofs.*.file' => 'Berkas bukti penyelesaian tidak valid atau gagal diunggah.',
+            'proofs.*.mimes' => 'Dilarang mengunggah berkas selain format yang diizinkan. Format bukti penyelesaian hanya: PDF, JPG, JPEG, PNG.',
+            'proofs.*.mimetypes' => 'Isi berkas bukti penyelesaian tidak sesuai dengan format PDF, JPG, JPEG, atau PNG yang sah.',
+            'proofs.*.max' => 'Ukuran setiap berkas bukti penyelesaian melebihi batas maksimal 5 MB.',
         ]);
 
-        // State Machine Validation
-        if (!$ticket->canTransitionTo($request->status)) {
-            $msg = match ($request->status) {
-                Status::DIPROSES => "Tiket tidak dapat diubah ke status 'Diproses' karena status saat ini adalah {$ticket->status->label}. Tiket wajib diverifikasi terlebih dahulu oleh Administrator.",
-                Status::SELESAI => "Tiket tidak dapat langsung diselesaikan karena status saat ini adalah {$ticket->status->label}. Tiket wajib berstatus 'Diproses' terlebih dahulu.",
-                default => "Perubahan status tiket dari {$ticket->status->label} ke {$request->status} tidak diizinkan.",
-            };
-            return redirect()->route('staff.tickets.show', $ticket)->with('error', $msg);
-        }
-
-        $newStatus = Status::where('name', $request->status)->firstOrFail();
-        $oldStatusId = $ticket->status_id;
         $uploadedFilePaths = [];
+        $transitionError = null;
+        $shouldNotify = true;
 
         try {
             DB::beginTransaction();
+
+            $lockedTicket = Ticket::with('status')->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+
+            // State Machine Validation inside row lock
+            if (!$lockedTicket->canTransitionTo($request->status)) {
+                $statusLabel = $lockedTicket->status?->label ?? '-';
+                $transitionError = match ($request->status) {
+                    Status::DIPROSES => "Tiket tidak dapat diubah ke status 'Diproses' karena status saat ini adalah {$statusLabel}. Tiket wajib diverifikasi terlebih dahulu oleh Administrator.",
+                    Status::SELESAI => "Tiket tidak dapat langsung diselesaikan karena status saat ini adalah {$statusLabel}. Tiket wajib berstatus 'Diproses' terlebih dahulu.",
+                    default => "Perubahan status tiket dari {$statusLabel} ke {$request->status} tidak diizinkan.",
+                };
+                DB::rollBack();
+                return redirect()->route('staff.tickets.show', $ticket)->with('error', $transitionError);
+            }
+
+            $newStatus = Status::where('name', $request->status)->firstOrFail();
+            $oldStatusId = $lockedTicket->status_id;
+
+            // Jika sudah DIPROSES dan dikirim ulang tanpa catatan tambahan maupun bukti baru, cegah riwayat/email duplikat
+            if ($oldStatusId === $newStatus->id && !$request->filled('note') && !$request->hasFile('proofs')) {
+                DB::rollBack();
+                return redirect()->route('staff.tickets.show', $ticket)
+                    ->with('info', "Tiket sudah berada pada status {$request->status}.");
+            }
 
             $updateData = [
                 'status_id' => $newStatus->id,
@@ -140,7 +192,7 @@ class TicketController extends Controller
                 $updateData['resolved_at'] = now();
             }
 
-            $ticket->update($updateData);
+            $lockedTicket->update($updateData);
 
             // Upload bukti penyelesaian dari staf jika ada
             if ($request->hasFile('proofs')) {
@@ -150,7 +202,7 @@ class TicketController extends Controller
                         $uploadedFilePaths[] = $storedPath;
 
                         \App\Models\TicketAttachment::create([
-                            'ticket_id' => $ticket->id,
+                            'ticket_id' => $lockedTicket->id,
                             'requirement_id' => null,
                             'original_name' => $file->getClientOriginalName(),
                             'stored_name' => basename($storedPath),
@@ -163,7 +215,7 @@ class TicketController extends Controller
             }
 
             TicketStatusHistory::create([
-                'ticket_id' => $ticket->id,
+                'ticket_id' => $lockedTicket->id,
                 'from_status_id' => $oldStatusId,
                 'to_status_id' => $newStatus->id,
                 'changed_by' => auth()->id(),
@@ -174,10 +226,11 @@ class TicketController extends Controller
                 auth()->id(),
                 $request->status === Status::SELESAI ? ActivityLog::ACTION_COMPLETE : ActivityLog::ACTION_STATUS_CHANGE,
                 ActivityLog::MODULE_TICKET,
-                $ticket->id,
-                "Staf " . auth()->user()->nama . " memperbarui status tiket {$ticket->ticket_number} menjadi {$request->status}"
+                $lockedTicket->id,
+                "Staf " . auth()->user()->nama . " memperbarui status tiket {$lockedTicket->ticket_number} menjadi {$request->status}"
             );
 
+            $shouldNotify = ($oldStatusId !== $newStatus->id);
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -196,16 +249,32 @@ class TicketController extends Controller
                 ->with('error', 'Terjadi kesalahan sistem saat memperbarui status tiket. Silakan coba kembali.');
         }
 
-        // Kirim notifikasi email otomatis ke pemohon sesuai perubahan status (DIPROSES / SELESAI)
-        if ($request->status === Status::SELESAI) {
-            app(\App\Services\NotificationService::class)->sendTicketCompleted($ticket, $request->resolution_note);
-        } elseif ($request->status === Status::DIPROSES) {
-            $processNote = $request->note ?: 'Staf pelaksana mulai memproses pengaduan/layanan akademik Anda.';
-            app(\App\Services\NotificationService::class)->sendTicketProcessed($ticket, $processNote);
+        $ticket->refresh()->load(['status', 'user']);
+
+        // Kirim notifikasi email otomatis ke pemohon hanya saat status berubah
+        $emailSent = false;
+        if ($shouldNotify) {
+            try {
+                if ($request->status === Status::SELESAI) {
+                    $notif = app(\App\Services\NotificationService::class)->sendTicketCompleted($ticket, (string) $request->resolution_note);
+                    $emailSent = $notif->status === \App\Models\EmailNotification::STATUS_SENT;
+                } elseif ($request->status === Status::DIPROSES) {
+                    $processNote = $request->note ?: 'Staf pelaksana mulai memproses pengaduan/layanan akademik Anda.';
+                    $notif = app(\App\Services\NotificationService::class)->sendTicketProcessed($ticket, $processNote);
+                    $emailSent = $notif->status === \App\Models\EmailNotification::STATUS_SENT;
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengirim email pembaruan status staf', ['ticket_id' => $ticket->id, 'error' => $e->getMessage()]);
+            }
         }
 
+        $emailTarget = $ticket->user?->email ?? '-';
+        $msg = $emailSent
+            ? "Status tiket berhasil diperbarui menjadi {$request->status} dan notifikasi email telah dikirimkan ke pemohon ({$emailTarget})."
+            : "Status tiket berhasil diperbarui menjadi {$request->status}.";
+
         return redirect()->route('staff.tickets.show', $ticket)
-            ->with('success', "Status tiket berhasil diperbarui menjadi {$request->status} dan notifikasi email telah dikirimkan ke pemohon ({$ticket->user->email}).");
+            ->with('success', $msg);
     }
 
     /**

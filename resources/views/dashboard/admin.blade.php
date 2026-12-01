@@ -40,10 +40,18 @@
             </div>
         </div>
 
-        <div class="hero-action">
+        <div class="hero-action" style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
             <a href="{{ route('admin.tickets.index') }}" class="btn btn-cta">
                 <i class="fas fa-inbox"></i> Kelola Tiket
             </a>
+            <div class="report-btn-group">
+                <a href="{{ route('admin.reports.export', ['format' => 'pdf']) }}" class="btn-report btn-report-pdf" title="Unduh Laporan PDF">
+                    <i class="fas fa-file-pdf"></i> PDF
+                </a>
+                <a href="{{ route('admin.reports.export', ['format' => 'csv']) }}" class="btn-report btn-report-csv" title="Unduh Laporan CSV">
+                    <i class="fas fa-file-csv"></i> CSV
+                </a>
+            </div>
         </div>
     </section>
 
@@ -130,13 +138,54 @@
         </div>
     </div>
 
+    {{-- Interactive Donut (Tiket per Kategori) & Bar Chart (Status Tiket) --}}
+    <div class="sipala-charts-grid">
+        <div class="sipala-chart-card" id="adminDonutChart">
+            <div class="sipala-chart-head">
+                <h3><i class="fas fa-chart-pie" style="color: var(--primary);"></i> Tiket per Kategori</h3>
+                <span class="sipala-chart-meta" data-donut-meta>{{ $stats['total'] }} tiket</span>
+            </div>
+            <div class="sipala-chart-body">
+                <div class="sipala-donut-wrap">
+                    <div class="sipala-donut-box">
+                        <svg viewBox="0 0 120 120" data-donut-svg aria-label="Diagram Donat Tiket per Kategori"></svg>
+                        <div class="sipala-donut-center" data-donut-center>
+                            <strong data-donut-value>{{ $stats['total'] }}</strong>
+                            <span data-donut-label>Total Tiket</span>
+                            <small data-donut-sub>Arahkan kursor</small>
+                        </div>
+                    </div>
+                    <ul class="sipala-legend" data-donut-legend></ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="sipala-chart-card" id="adminBarChart">
+            <div class="sipala-chart-head">
+                <h3><i class="fas fa-chart-bar" style="color: var(--primary);"></i> Status Seluruh Tiket</h3>
+                <span class="sipala-chart-meta" data-bar-info>{{ $stats['total'] }} tiket</span>
+            </div>
+            <div class="sipala-chart-body">
+                <div class="sipala-vbar-stage" data-bar-stage></div>
+            </div>
+        </div>
+    </div>
+
     {{-- Recent Tickets --}}
     <div class="card">
-        <div class="card-header">
+        <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
             <h2><i class="fas fa-clock" style="margin-right: 8px; color: var(--primary);"></i> Tiket Terbaru</h2>
-            <a href="{{ route('admin.tickets.index') }}" class="btn btn-sm btn-secondary">
-                Lihat Semua <i class="fas fa-arrow-right" style="margin-left: 4px;"></i>
-            </a>
+            <div class="report-btn-group">
+                <a href="{{ route('admin.reports.export', ['format' => 'pdf']) }}" class="btn-report btn-report-pdf">
+                    <i class="fas fa-file-pdf"></i> Laporan PDF
+                </a>
+                <a href="{{ route('admin.reports.export', ['format' => 'csv']) }}" class="btn-report btn-report-csv">
+                    <i class="fas fa-file-csv"></i> Laporan CSV
+                </a>
+                <a href="{{ route('admin.tickets.index') }}" class="btn btn-sm btn-secondary">
+                    Lihat Semua <i class="fas fa-arrow-right" style="margin-left: 4px;"></i>
+                </a>
+            </div>
         </div>
 
         @if($recentTickets->count() > 0)
@@ -162,16 +211,16 @@
                                     <span class="ticket-num">{{ $ticket->ticket_number }}</span>
                                 </a>
                             </td>
-                            <td>{{ $ticket->user->nama }}</td>
+                            <td>{{ $ticket->user?->nama ?? '-' }}</td>
                             <td>
                                 <span style="font-size: 12px; background: var(--sunken); padding: 3px 8px; border-radius: var(--radius-full); font-weight: 600; color: var(--muted);">
-                                    {{ $ticket->user->userType->label }}
+                                    {{ $ticket->user?->userType?->label ?? '-' }}
                                 </span>
                             </td>
-                            <td>{{ Str::limit($ticket->service->name, 30) }}</td>
+                            <td>{{ Str::limit($ticket->service?->name ?? '-', 30) }}</td>
                             <td>
-                                <span class="badge-status {{ strtolower($ticket->status->name) }}">
-                                    {{ $ticket->status->label }}
+                                <span class="badge-status {{ strtolower($ticket->status?->name ?? 'diajukan') }}">
+                                    {{ $ticket->status?->label ?? '-' }}
                                 </span>
                             </td>
                             <td>
@@ -218,3 +267,23 @@
         @endif
     </div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('js/sipala-charts.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.SipalaCharts) {
+            SipalaCharts.initDonut({
+                containerId: 'adminDonutChart',
+                totalLabel: 'Total Tiket',
+                items: @json($categoryChart ?? [])
+            });
+            SipalaCharts.initBar({
+                containerId: 'adminBarChart',
+                defaultBadge: '{{ $stats['total'] }} tiket',
+                items: @json($statusChart ?? [])
+            });
+        }
+    });
+</script>
+@endpush

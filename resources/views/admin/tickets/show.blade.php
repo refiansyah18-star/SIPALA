@@ -19,7 +19,7 @@
                         {{ $ticket->ticket_number }}
                     </h1>
                     @php
-                        $badgeClass = match($ticket->status->name) {
+                        $badgeClass = match($ticket->status?->name) {
                             'DIAJUKAN' => 'diajukan',
                             'DIVERIFIKASI' => 'diverifikasi',
                             'DIPROSES' => 'diproses',
@@ -29,7 +29,7 @@
                         };
                     @endphp
                     <span class="badge-status {{ $badgeClass }}" style="font-size: 12px; padding: 4px 10px;">
-                        {{ $ticket->status->label }}
+                        {{ $ticket->status?->label ?? '-' }}
                     </span>
                     <span class="badge-sla {{ match($ticket->sla_status) { 'OVERDUE' => 'overdue', 'NEAR_DEADLINE' => 'near', 'COMPLETED' => 'completed', default => 'normal' } }}">
                         SLA: {{ $ticket->sla_duration }} {{ $ticket->sla_unit }}
@@ -39,16 +39,16 @@
                     {{ $ticket->subject }}
                 </h3>
                 <div style="font-size: 14px; color: var(--gray-500); display: flex; gap: 16px; flex-wrap: wrap;">
-                    <span><i class="fas fa-folder"></i> {{ $ticket->category->name }}</span>
-                    <span><i class="fas fa-cogs"></i> {{ $ticket->service->name }}</span>
-                    <span><i class="fas fa-calendar-alt"></i> Diajukan: {{ $ticket->created_at->translatedFormat('d M Y, H:i') }}</span>
+                    <span><i class="fas fa-folder"></i> {{ $ticket->category?->name ?? $ticket->service?->category?->name ?? '-' }}</span>
+                    <span><i class="fas fa-cogs"></i> {{ $ticket->service?->name ?? '-' }}</span>
+                    <span><i class="fas fa-calendar-alt"></i> Diajukan: {{ $ticket->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}</span>
                     <span><i class="fas fa-clock"></i> Batas SLA: {{ $ticket->deadline ? $ticket->deadline->translatedFormat('d M Y, H:i') : '—' }}</span>
                 </div>
             </div>
 
             <!-- Action Buttons for Admin Manager -->
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                @if($ticket->status->name === \App\Models\Status::DIAJUKAN)
+                @if($ticket->status?->name === \App\Models\Status::DIAJUKAN)
                     <form action="{{ route('admin.tickets.verify', $ticket) }}" method="POST">
                         @csrf
                         @method('PATCH')
@@ -58,7 +58,7 @@
                     </form>
                 @endif
 
-                @if(!$ticket->status->is_terminal)
+                @if(!$ticket->status?->is_terminal)
                     <button type="button" class="btn btn-outline" style="color: var(--status-ditolak); border-color: rgba(239,68,68,0.3);" onclick="openRejectModal()">
                         <i class="fas fa-times-circle"></i> Tolak Tiket
                     </button>
@@ -72,12 +72,12 @@
     </div>
 
     <!-- 2 Kolom Layout -->
-    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start;">
+    <div class="ticket-detail-grid">
         
         <!-- Kolom Kiri: Detail Pengaduan & Pesan Chat -->
-        <div>
+        <div class="ticket-detail-main">
             <!-- Deskripsi Pengaduan -->
-            <div class="card" style="margin-bottom: 24px;">
+            <div class="card">
                 <div class="card-header">
                     <h2><i class="fas fa-align-left" style="color: var(--primary); margin-right: 8px;"></i> Rincian Pengaduan</h2>
                 </div>
@@ -116,7 +116,7 @@
                             <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--surface-alt); border: 1px solid var(--gray-200); border-radius: 10px; gap: 12px; flex-wrap: wrap;">
                                 <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
                                     @if($isImg)
-                                        <a href="javascript:void(0)" onclick="openPhotoViewer('{{ route('tickets.attachments.show', [$ticket, $att]) }}', '{{ addslashes($att->original_name) }}')" title="Klik untuk melihat foto">
+                                        <a href="#" data-url="{{ route('tickets.attachments.show', [$ticket, $att]) }}" data-title="{{ $att->original_name }}" onclick="event.preventDefault(); openPhotoViewer(this.dataset.url, this.dataset.title)" title="Klik untuk melihat foto">
                                             <img src="{{ route('tickets.attachments.show', [$ticket, $att]) }}" alt="{{ $att->original_name }}" style="width: 52px; height: 52px; object-fit: cover; border-radius: 8px; border: 1px solid var(--gray-300); display: block; cursor: pointer;">
                                         </a>
                                     @else
@@ -140,11 +140,11 @@
                                 </div>
                                 <div style="display: flex; gap: 8px;">
                                     @if($isImg)
-                                        <button type="button" onclick="openPhotoViewer('{{ route('tickets.attachments.show', [$ticket, $att]) }}', '{{ addslashes($att->original_name) }}')" class="btn btn-sm btn-primary" style="background: var(--primary); border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                                        <button type="button" data-url="{{ route('tickets.attachments.show', [$ticket, $att]) }}" data-title="{{ $att->original_name }}" onclick="openPhotoViewer(this.dataset.url, this.dataset.title)" class="btn btn-sm btn-primary" style="background: var(--primary); border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                                             <i class="fas fa-eye"></i> Lihat Foto
                                         </button>
                                     @endif
-                                    <a href="{{ route('tickets.attachments.show', [$ticket, $att]) }}" target="_blank" download="{{ $att->original_name }}" class="btn btn-sm btn-outline" style="padding: 6px 12px; font-size: 12px;">
+                                    <a href="{{ route('tickets.attachments.show', [$ticket, $att]) }}" target="_blank" rel="noopener noreferrer" download="{{ $att->original_name }}" class="btn btn-sm btn-outline" style="padding: 6px 12px; font-size: 12px;">
                                         <i class="fas fa-download"></i> Unduh
                                     </a>
                                 </div>
@@ -183,16 +183,16 @@
                         @else
                             <div style="font-size: 13px; color: var(--gray-500); font-style: italic;">Pemohon tidak menyertakan komentar tambahan.</div>
                         @endif
-                        <div style="font-size: 11px; color: var(--gray-500); margin-top: 6px;">Dinilai pada {{ $ticket->rating->created_at->translatedFormat('d M Y, H:i') }}</div>
+                        <div style="font-size: 11px; color: var(--gray-500); margin-top: 6px;">Dinilai pada {{ $ticket->rating->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}</div>
                     </div>
-                    @elseif($ticket->status->name === \App\Models\Status::SELESAI)
+                    @elseif($ticket->status?->name === \App\Models\Status::SELESAI)
                     <div style="margin-top: 16px; padding: 14px 16px; background: rgba(187, 143, 50, 0.07); border: 1px dashed rgba(187, 143, 50, 0.45); border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
                         <div>
                             <div style="font-weight: 700; font-size: 13.5px; color: #8A671C;">
                                 <i class="fas fa-bell" style="color: #BB8F32; margin-right: 4px;"></i> Pemohon Belum Memberikan Penilaian (Rating)
                             </div>
                             <div style="font-size: 12px; color: var(--gray-600); margin-top: 2px;">
-                                Sistem mengirimkan pengingat otomatis setiap minggu, atau kirim pengingat sekarang ke <strong>{{ $ticket->user->email }}</strong>.
+                                Sistem mengirimkan pengingat otomatis setiap minggu, atau kirim pengingat sekarang ke <strong>{{ $ticket->user?->email ?? '-' }}</strong>.
                             </div>
                         </div>
                         <form action="{{ route('admin.tickets.remind-rating', $ticket) }}" method="POST">
@@ -216,48 +216,50 @@
             </div>
 
             <!-- Percakapan / Chat Tiket -->
-            <div class="card">
-                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-                    <h2><i class="fas fa-comments" style="color: var(--primary); margin-right: 8px;"></i> Diskusi Tiket</h2>
-                    <span style="font-size: 12px; color: var(--gray-500);">Maksimal 50 karakter per pesan</span>
-                </div>
-                <div class="card-body">
-                    <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; max-height: 400px; overflow-y: auto; padding-right: 6px;">
-                        @forelse($ticket->messages as $msg)
-                            @php
-                                $isMe = $msg->user_id === auth()->id();
-                            @endphp
-                            <div style="display: flex; flex-direction: column; align-items: {{ $isMe ? 'flex-end' : 'flex-start' }};">
-                                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                                    <span style="font-weight: 600; font-size: 12px; color: var(--gray-700);">{{ $msg->user->nama }}</span>
-                                    <span style="font-size: 12px; color: var(--gray-400);">{{ $msg->created_at->translatedFormat('d M, H:i') }}</span>
-                                </div>
-                                <div style="max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; {{ $isMe ? 'background: var(--primary); color: white; border-bottom-right-radius: 2px;' : 'background: var(--surface-alt); border: 1px solid var(--gray-200); color: var(--gray-900); border-bottom-left-radius: 2px;' }}">
-                                    {{ $msg->message }}
-                                </div>
-                            </div>
-                        @empty
-                            <div style="text-align: center; color: var(--gray-400); padding: 24px; font-size: 14px;">
-                                Belum ada percakapan pada tiket ini.
-                            </div>
-                        @endforelse
+            <div class="ticket-chat-slot">
+                <div class="card ticket-chat-card">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <h2><i class="fas fa-comments" style="color: var(--primary); margin-right: 8px;"></i> Diskusi Tiket</h2>
+                        <span style="font-size: 12px; color: var(--gray-500);">Maksimal 50 karakter per pesan</span>
                     </div>
+                    <div class="card-body ticket-chat-body">
+                        <div class="ticket-chat-messages">
+                            @forelse($ticket->messages as $msg)
+                                @php
+                                    $isMe = $msg->user_id === auth()->id();
+                                @endphp
+                                <div style="display: flex; flex-direction: column; align-items: {{ $isMe ? 'flex-end' : 'flex-start' }};">
+                                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                                        <span style="font-weight: 600; font-size: 12px; color: var(--gray-700);">{{ $msg->user?->nama ?? 'Pengguna' }}</span>
+                                        <span style="font-size: 12px; color: var(--gray-400);">{{ $msg->created_at?->translatedFormat('d M, H:i') ?? '' }}</span>
+                                    </div>
+                                    <div style="max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; {{ $isMe ? 'background: var(--primary); color: white; border-bottom-right-radius: 2px;' : 'background: var(--surface-alt); border: 1px solid var(--gray-200); color: var(--gray-900); border-bottom-left-radius: 2px;' }}">
+                                        {{ $msg->message }}
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="ticket-chat-empty">
+                                    Belum ada percakapan pada tiket ini.
+                                </div>
+                            @endforelse
+                        </div>
 
-                    @if(!$ticket->status->is_terminal)
-                    <form action="{{ route('admin.tickets.messages.store', $ticket) }}" method="POST" style="display: flex; gap: 10px;">
-                        @csrf
-                        <input type="text" name="message" class="form-control" required maxlength="50" placeholder="Tulis pesan (maksimal 50 karakter)..." autocomplete="off">
-                        <button type="submit" class="btn btn-primary" style="padding: 10px 20px;">
-                            <i class="fas fa-paper-plane"></i> Kirim
-                        </button>
-                    </form>
-                    @endif
+                        @if(!$ticket->status?->is_terminal)
+                        <form action="{{ route('admin.tickets.messages.store', $ticket) }}" method="POST" class="ticket-chat-form">
+                            @csrf
+                            <input type="text" name="message" class="form-control" required maxlength="50" placeholder="Tulis pesan (maksimal 50 karakter)..." autocomplete="off">
+                            <button type="submit" class="btn btn-primary" style="padding: 10px 20px;">
+                                <i class="fas fa-paper-plane"></i> Kirim
+                            </button>
+                        </form>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- Kolom Kanan: Info Pemohon, Staf Ditugaskan, & Riwayat Timeline -->
-        <div>
+        <div class="ticket-detail-sidebar">
             <!-- Info Pemohon -->
             <div class="card" style="margin-bottom: 24px;">
                 <div class="card-header">
@@ -266,24 +268,24 @@
                 <div class="card-body">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
                         <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px;">
-                            {{ strtoupper(substr($ticket->user->nama, 0, 2)) }}
+                            {{ strtoupper(substr($ticket->user?->nama ?? 'U', 0, 2)) }}
                         </div>
                         <div>
-                            <div style="font-weight: 700; color: var(--gray-900); font-size: 15px;">{{ $ticket->user->nama }}</div>
-                            <div style="font-size: 12px; color: var(--primary); font-weight: 600;">{{ $ticket->user->userType->label }}</div>
+                            <div style="font-weight: 700; color: var(--gray-900); font-size: 15px;">{{ $ticket->user?->nama ?? 'Pemohon' }}</div>
+                            <div style="font-size: 12px; color: var(--primary); font-weight: 600;">{{ $ticket->user?->userType?->label ?? '-' }}</div>
                         </div>
                     </div>
 
                     <div style="font-size: 14px; display: flex; flex-direction: column; gap: 8px;">
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--gray-500);">NIM / NIP:</span>
-                            <span style="font-weight: 600; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum';">{{ $ticket->user->nomor_identitas }}</span>
+                            <span style="font-weight: 600; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum';">{{ $ticket->user?->nomor_identitas ?? '-' }}</span>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--gray-500);">Email:</span>
-                            <span style="font-weight: 600;">{{ $ticket->user->email }}</span>
+                            <span style="font-weight: 600;">{{ $ticket->user?->email ?? '-' }}</span>
                         </div>
-                        @if($ticket->user->programStudy)
+                        @if($ticket->user?->programStudy)
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--gray-500);">Program Studi:</span>
                             <span style="font-weight: 600;">{{ $ticket->user->programStudy->name }}</span>
@@ -307,7 +309,7 @@
                             </span>
                         @endif
                     </div>
-                    @if(!$ticket->status->is_terminal)
+                    @if(!$ticket->status?->is_terminal)
                     <button type="button" class="btn btn-sm btn-outline" onclick="openAssignModal()">
                         <i class="fas fa-edit"></i> Ubah
                     </button>
@@ -347,7 +349,7 @@
                             </div>
                             @if($ticket->latestAssignment)
                             <div style="font-size: 12px; color: var(--gray-400); margin-top: 6px;">
-                                Ditugaskan oleh: {{ $ticket->latestAssignment->assignedByUser->nama ?? 'Admin' }} ({{ $ticket->latestAssignment->assigned_at->translatedFormat('d M, H:i') }})
+                                Ditugaskan oleh: {{ $ticket->latestAssignment->assignedByUser?->nama ?? 'Admin' }} ({{ $ticket->latestAssignment->assigned_at?->translatedFormat('d M, H:i') ?? '—' }})
                             </div>
                             @endif
                         </div>
@@ -358,7 +360,7 @@
                             <p style="font-size: 12px; color: var(--gray-500); margin: 4px 0 10px 0;">
                                 Silakan centang satu atau beberapa staf pelaksana untuk menangani tiket ini.
                             </p>
-                            @if(!$ticket->status->is_terminal)
+                            @if(!$ticket->status?->is_terminal)
                             <button type="button" class="btn btn-sm btn-primary" onclick="openAssignModal()">
                                 <i class="fas fa-user-plus"></i> Tugaskan Sekarang
                             </button>
@@ -380,13 +382,13 @@
                         <div style="position: relative;">
                             <div style="position: absolute; left: -20px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 2px solid white;"></div>
                             <div style="font-weight: 700; font-size: 14px; color: var(--gray-900);">
-                                {{ $hist->toStatus->label }}
+                                {{ $hist->toStatus?->label ?? '-' }}
                             </div>
                             <div style="font-size: 12px; color: var(--gray-600); margin-top: 2px;">
                                 {{ $hist->note ?: 'Perubahan status' }}
                             </div>
                             <div style="font-size: 12px; color: var(--gray-400); margin-top: 2px;">
-                                Oleh: {{ $hist->changedByUser->nama ?? 'Sistem' }} &bull; {{ $hist->created_at->translatedFormat('d M Y, H:i') }}
+                                Oleh: {{ $hist->changedByUser?->nama ?? 'Sistem' }} &bull; {{ $hist->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}
                             </div>
                         </div>
                         @endforeach
@@ -410,11 +412,11 @@
                                     {{ $notif->type_label }} ({{ $notif->status }})
                                 </span>
                                 <span style="color: var(--gray-400); font-size: 12px;">
-                                    {{ $notif->sent_at ? $notif->sent_at->translatedFormat('d M, H:i') : $notif->created_at->translatedFormat('d M, H:i') }}
+                                    {{ $notif->sent_at ? $notif->sent_at->translatedFormat('d M, H:i') : ($notif->created_at?->translatedFormat('d M, H:i') ?? '—') }}
                                 </span>
                             </div>
                             <div style="color: var(--gray-600); font-size: 12px;">
-                                Dikirim ke: <strong>{{ $ticket->user->email }}</strong>
+                                Dikirim ke: <strong>{{ $ticket->user?->email ?? '-' }}</strong>
                             </div>
                             @if($notif->error_message)
                             <div style="color: var(--status-ditolak); font-size: 12px; margin-top: 4px; font-variant-numeric: tabular-nums;">

@@ -143,7 +143,7 @@
         </div>
         <div class="sidebar-user-info">
             <div class="sidebar-user-name">{{ auth()->user()->nama }}</div>
-            <div class="sidebar-user-role">{{ auth()->user()->userType->label }}</div>
+            <div class="sidebar-user-role">{{ auth()->user()->userType?->label ?? 'Pengguna' }}</div>
         </div>
         <form action="{{ route('logout') }}" method="POST" style="margin:0;">
             @csrf

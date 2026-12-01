@@ -14,6 +14,28 @@
                 Pantau seluruh tiket, verifikasi berkas pengajuan, dan tugaskan pengerjaan tiket ke staf yang berkompeten.
             </p>
         </div>
+        @php
+            $qSearch = is_scalar(request('search')) ? (string) request('search') : '';
+            $qStatus = is_scalar(request('status')) ? (string) request('status') : '';
+            $qCategoryId = is_scalar(request('category_id')) ? (string) request('category_id') : '';
+            $qAssignment = is_scalar(request('assignment')) ? (string) request('assignment') : '';
+            $qStaffId = is_scalar(request('staff_id')) ? (string) request('staff_id') : '';
+            $exportFilters = array_filter([
+                'status' => $qStatus,
+                'category_id' => $qCategoryId,
+                'assignment' => $qAssignment,
+                'staff_id' => $qStaffId,
+                'search' => $qSearch,
+            ], fn ($v) => $v !== '');
+        @endphp
+        <div class="report-btn-group">
+            <a href="{{ route('admin.reports.export', array_merge($exportFilters, ['format' => 'pdf'])) }}" class="btn-report btn-report-pdf">
+                <i class="fas fa-file-pdf"></i> Laporan PDF
+            </a>
+            <a href="{{ route('admin.reports.export', array_merge($exportFilters, ['format' => 'csv'])) }}" class="btn-report btn-report-csv">
+                <i class="fas fa-file-csv"></i> Laporan CSV
+            </a>
+        </div>
     </div>
 
     <!-- Filter Bar -->
@@ -22,14 +44,14 @@
             <div style="flex: 1; min-width: 220px; position: relative;">
                 <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gray-400);"></i>
                 <input type="text" name="search" class="form-control" style="padding-left: 36px;" 
-                    placeholder="Cari nomor tiket, judul, pemohon..." value="{{ request('search') }}">
+                    placeholder="Cari nomor tiket, judul, pemohon..." value="{{ $qSearch }}">
             </div>
 
             <div style="min-width: 150px;">
                 <select name="status" class="form-control" onchange="this.form.submit()">
                     <option value="">-- Semua Status --</option>
                     @foreach($statuses as $st)
-                        <option value="{{ $st->name }}" {{ request('status') == $st->name ? 'selected' : '' }}>
+                        <option value="{{ $st->name }}" {{ $qStatus === (string) $st->name ? 'selected' : '' }}>
                             {{ $st->label }}
                         </option>
                     @endforeach
@@ -40,7 +62,7 @@
                 <select name="category_id" class="form-control" onchange="this.form.submit()">
                     <option value="">-- Semua Kategori --</option>
                     @foreach($categories as $cat)
-                        <option value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'selected' : '' }}>
+                        <option value="{{ $cat->id }}" {{ $qCategoryId === (string) $cat->id ? 'selected' : '' }}>
                             {{ $cat->name }}
                         </option>
                     @endforeach
@@ -50,7 +72,7 @@
             <div style="min-width: 160px;">
                 <select name="assignment" class="form-control" onchange="this.form.submit()">
                     <option value="">-- Status Penugasan --</option>
-                    <option value="unassigned" {{ request('assignment') === 'unassigned' ? 'selected' : '' }}>Belum Ditugaskan</option>
+                    <option value="unassigned" {{ $qAssignment === 'unassigned' ? 'selected' : '' }}>Belum Ditugaskan</option>
                 </select>
             </div>
 
@@ -58,7 +80,7 @@
                 <i class="fas fa-filter"></i> Filter
             </button>
 
-            @if(request()->hasAny(['search', 'status', 'category_id', 'assignment']))
+            @if($qSearch !== '' || $qStatus !== '' || $qCategoryId !== '' || $qAssignment !== '')
                 <a href="{{ route('admin.tickets.index') }}" class="btn btn-outline" style="padding: 9px 18px;">
                     <i class="fas fa-times"></i> Reset
                 </a>
@@ -89,27 +111,27 @@
                                 {{ $ticket->ticket_number }}
                             </a>
                             <div style="font-size: 12px; color: var(--gray-400);">
-                                {{ $ticket->created_at->translatedFormat('d M Y, H:i') }}
+                                {{ $ticket->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}
                             </div>
                         </td>
                         <td>
-                            <div style="font-weight: 600; color: var(--gray-900);">{{ $ticket->user->nama }}</div>
+                            <div style="font-weight: 600; color: var(--gray-900);">{{ $ticket->user?->nama ?? '-' }}</div>
                             <div style="font-size: 12px; color: var(--gray-500);">
                                 <span class="badge" style="background: var(--gray-100); color: var(--gray-700); padding: 1px 6px; font-size: 12px;">
-                                    {{ $ticket->user->userType->label }}
+                                    {{ $ticket->user?->userType?->label ?? '-' }}
                                 </span>
-                                <span style="font-variant-numeric: tabular-nums;">{{ $ticket->user->nomor_identitas }}</span>
+                                <span style="font-variant-numeric: tabular-nums;">{{ $ticket->user?->nomor_identitas ?? '-' }}</span>
                             </div>
                         </td>
                         <td>
                             <div style="font-weight: 600; color: var(--gray-800); font-size: 14px;">{{ $ticket->subject }}</div>
                             <div style="font-size: 12px; color: var(--primary); font-weight: 500;">
-                                <i class="fas fa-tag" style="font-size: 12px;"></i> {{ $ticket->service->name }}
+                                <i class="fas fa-tag" style="font-size: 12px;"></i> {{ $ticket->service?->name ?? '-' }}
                             </div>
                         </td>
                         <td style="text-align: center;">
                             @php
-                                $badgeClass = match($ticket->status->name) {
+                                $badgeClass = match($ticket->status?->name) {
                                     'DIAJUKAN' => 'diajukan',
                                     'DIVERIFIKASI' => 'diverifikasi',
                                     'DIPROSES' => 'diproses',
@@ -119,7 +141,7 @@
                                 };
                             @endphp
                             <span class="badge-status {{ $badgeClass }}">
-                                {{ $ticket->status->label }}
+                                {{ $ticket->status?->label ?? '-' }}
                             </span>
                         </td>
                         <td style="text-align: center;">

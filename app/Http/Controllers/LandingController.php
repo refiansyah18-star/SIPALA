@@ -7,6 +7,7 @@ use App\Models\Service;
 use App\Models\Status;
 use App\Models\Ticket;
 use App\Models\TicketRating;
+use Illuminate\Http\Request;
 
 class LandingController extends Controller
 {
@@ -14,8 +15,49 @@ class LandingController extends Controller
      * Halaman publik SIPALA.
      * Seluruh angka diambil langsung dari database (tanpa data rekaan).
      */
-    public function index()
+    public function index(Request $request)
     {
+        // =============================================
+        // 0. Pelacakan Nomor Tiket Publik (?track=SIPALA-2026-000001)
+        // =============================================
+        $trackQuery = $this->scalarStringInput($request, 'track');
+        $trackedData = null;
+
+        if ($trackQuery !== '') {
+            $cleanCode = strtoupper(ltrim($trackQuery, '#'));
+            $normalizedNumber = preg_match('/^\d{1,6}$/', $cleanCode)
+                ? sprintf('SIPALA-%s-%06d', date('Y'), (int) $cleanCode)
+                : $cleanCode;
+
+            $foundTicket = Ticket::with([
+                'service.category',
+                'category',
+                'status',
+                'user.userType',
+                'statusHistories.toStatus',
+                'statusHistories.fromStatus',
+                'statusHistories.changedByUser',
+                'assignments.staff',
+            ])
+                ->whereRaw('UPPER(ticket_number) = ?', [$normalizedNumber])
+                ->orWhereRaw('UPPER(ticket_number) = ?', [$cleanCode])
+                ->first();
+
+            if ($foundTicket) {
+                $user = $request->user();
+                $canSeePrivate = $user && (
+                    $user->id === $foundTicket->user_id ||
+                    $user->isAdmin() ||
+                    $user->isSuperAdmin() ||
+                    ($user->isStaff() && $foundTicket->assignments->contains('staff_id', $user->id))
+                );
+
+                $trackedData = $foundTicket->getTrackingData($canSeePrivate);
+                $trackedData['masked_requester'] = $this->maskName($foundTicket->user?->nama ?? 'Pemohon');
+                $trackedData['requester_role'] = $foundTicket->user?->userType?->label ?? 'Sivitas Akademika';
+                $trackedData['can_open_detail'] = $user && $user->id === $foundTicket->user_id;
+            }
+        }
         // =============================================
         // 1. Distribusi status tiket (untuk diagram donat)
         // =============================================
@@ -80,9 +122,25 @@ class LandingController extends Controller
         $activeServices = Service::where('is_active', true)->count();
 
         $categories = Category::where('is_active', true)
-            ->withCount(['services' => fn ($q) => $q->where('is_active', true)])
+            ->withCount([
+                'services' => fn ($q) => $q->where('is_active', true),
+                'tickets',
+            ])
             ->orderBy('sort_order')
             ->get();
+
+        $palette = ['#0A5E3D', '#1E9E63', '#3B7DD8', '#D29A1E', '#7C3AED', '#0D9488'];
+        $categoryChart = $categories
+            ->sortByDesc('tickets_count')
+            ->values()
+            ->take(6)
+            ->map(fn ($cat, $idx) => [
+                'label' => $cat->name,
+                'short_label' => \Illuminate\Support\Str::limit($cat->name, 18),
+                'count' => (int) $cat->tickets_count,
+                'color' => $palette[$idx % count($palette)],
+            ])
+            ->all();
 
         $topServices = Service::withCount('tickets')
             ->has('tickets')
@@ -104,13 +162,13 @@ class LandingController extends Controller
             ->take(6)
             ->get()
             ->map(fn ($r) => [
-                'name'    => $this->maskName($r->user->nama ?? 'Pengguna'),
-                'role'    => $r->user->userType->label ?? 'Pengguna',
-                'service' => $r->ticket->service->name ?? 'Layanan Akademik',
+                'name'    => $this->maskName($r->user?->nama ?? 'Pengguna'),
+                'role'    => $r->user?->userType?->label ?? 'Pengguna',
+                'service' => $r->ticket?->service?->name ?? 'Layanan Akademik',
                 'rating'  => (int) $r->rating,
                 'comment' => $r->comment,
                 'date'    => $r->created_at?->translatedFormat('d M Y'),
-                'initial' => $this->initials($r->user->nama ?? 'P'),
+                'initial' => $this->initials($r->user?->nama ?? 'P'),
             ]);
 
         return view('landing', [
@@ -122,11 +180,14 @@ class LandingController extends Controller
             'avgResolution'  => $avgResolution,
             'activeServices' => $activeServices,
             'categories'     => $categories,
+            'categoryChart'  => $categoryChart,
             'topServices'    => $topServices,
             'ratingCount'    => $ratingCount,
             'ratingAvg'      => $ratingAvg,
             'reviews'        => $reviews,
             'updatedAt'      => now(),
+            'trackQuery'     => $trackQuery,
+            'trackedData'    => $trackedData,
         ]);
     }
 

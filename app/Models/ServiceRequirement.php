@@ -48,7 +48,8 @@ class ServiceRequirement extends Model
      */
     public function getAllowedTypesArrayAttribute(): array
     {
-        return array_map('trim', explode(',', $this->allowed_file_types));
+        $raw = trim((string) ($this->allowed_file_types ?? ''));
+        return $raw === '' ? [] : array_values(array_filter(array_map('trim', explode(',', $raw)), fn ($v) => $v !== ''));
     }
 
     /**
@@ -56,6 +57,6 @@ class ServiceRequirement extends Model
      */
     public function getMaxFileSizeBytesAttribute(): int
     {
-        return $this->max_file_size * 1024;
+        return (int) ($this->max_file_size ?? 0) * 1024;
     }
 }

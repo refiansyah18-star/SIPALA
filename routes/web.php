@@ -88,6 +88,7 @@ Route::middleware(['auth', 'active', 'prevent.back', 'log.activity'])->group(fun
         Route::get('tickets/{ticket}', [\App\Http\Controllers\Staff\TicketController::class, 'show'])->name('tickets.show');
         Route::patch('tickets/{ticket}/status', [\App\Http\Controllers\Staff\TicketController::class, 'updateStatus'])->name('tickets.status');
         Route::post('tickets/{ticket}/messages', [\App\Http\Controllers\Staff\TicketController::class, 'storeMessage'])->name('tickets.messages.store');
+        Route::get('reports/export', [\App\Http\Controllers\Staff\TicketController::class, 'exportReport'])->name('reports.export');
     });
 
     // =============================================
@@ -96,6 +97,7 @@ Route::middleware(['auth', 'active', 'prevent.back', 'log.activity'])->group(fun
     Route::middleware('role:ADMIN,SUPER_ADMIN')->prefix('admin')->name('admin.')->group(function () {
         // Ticket Management & Assignment
         Route::get('tickets', [\App\Http\Controllers\Admin\TicketController::class, 'index'])->name('tickets.index');
+        Route::get('reports/export', [\App\Http\Controllers\Admin\TicketController::class, 'exportReport'])->name('reports.export');
         Route::get('tickets/{ticket}', [\App\Http\Controllers\Admin\TicketController::class, 'show'])->name('tickets.show');
         Route::patch('tickets/{ticket}/verify', [\App\Http\Controllers\Admin\TicketController::class, 'verify'])->name('tickets.verify');
         Route::patch('tickets/{ticket}/reject', [\App\Http\Controllers\Admin\TicketController::class, 'reject'])->name('tickets.reject');

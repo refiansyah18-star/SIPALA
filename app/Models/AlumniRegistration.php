@@ -94,7 +94,7 @@ class AlumniRegistration extends Model
             self::STATUS_PENDING  => 'Menunggu Verifikasi',
             self::STATUS_APPROVED => 'Disetujui',
             self::STATUS_REJECTED => 'Ditolak',
-            default               => $this->status,
+            default               => (string) ($this->status ?? '-'),
         };
     }
 

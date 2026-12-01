@@ -32,8 +32,8 @@ class AlumniProfileController extends Controller
         $user = $this->ensureAlumniUser(auth()->user());
 
         $request->merge([
-            'email' => strtolower(trim((string) $request->input('email'))),
-            'no_hp' => trim((string) $request->input('no_hp')),
+            'email' => strtolower($this->scalarStringInput($request, 'email')),
+            'no_hp' => $this->scalarStringInput($request, 'no_hp'),
         ]);
 
         $validated = $request->validate([

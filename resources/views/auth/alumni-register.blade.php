@@ -15,9 +15,31 @@
             <i class="fas fa-circle-exclamation"></i>
             <div>{{ $errors->first() }}</div>
         </div>
+    @elseif(request()->query('upload_error') === 'too_large')
+        @php
+            $rawSize = request()->query('size');
+            $rawLimit = request()->query('limit');
+            $sizeLabel = is_numeric($rawSize) ? number_format((float) $rawSize, 1, ',', '.') . ' MB' : null;
+            $limitNum = is_numeric($rawLimit) ? (float) $rawLimit : 40.0;
+            $limitLabel = fmod($limitNum, 1.0) === 0.0
+                ? number_format($limitNum, 0, ',', '.') . ' MB'
+                : number_format($limitNum, 1, ',', '.') . ' MB';
+        @endphp
+        <div class="alert-box alert-error" role="alert">
+            <i class="fas fa-circle-exclamation"></i>
+            <div>
+                <strong>Gagal Mengunggah Berkas:</strong>
+                @if($sizeLabel)
+                    Ukuran berkas yang dikirim ({{ $sizeLabel }}) melebihi batas maksimal server ({{ $limitLabel }}).
+                @else
+                    Ukuran berkas melebihi batas maksimal server ({{ $limitLabel }}).
+                @endif
+                Unggah berkas PDF, JPG, JPEG, atau PNG dengan ukuran maksimal 2 MB.
+            </div>
+        </div>
     @endif
 
-    <form method="POST" action="{{ route('alumni.register.submit') }}" enctype="multipart/form-data">
+    <form id="alumniRegisterForm" method="POST" action="{{ route('alumni.register.submit') }}" enctype="multipart/form-data">
         @csrf
 
         <div class="form-grid">
@@ -88,10 +110,11 @@
 
             <div class="form-group col-span-2">
                 <label class="form-label" for="proof_file">Bukti Kelulusan (Ijazah / SKL / Transkrip Nilai) <span class="required">*</span></label>
-                <div class="upload-box">
-                    <input type="file" id="proof_file" name="proof_file" accept=".pdf,.jpg,.jpeg,.png" required>
+                <div class="upload-box" id="alumniUploadBox">
+                    <input type="file" id="proof_file" name="proof_file" accept=".pdf,.jpg,.jpeg,.png" required onchange="validateAlumniProofFile(this)">
                     <div class="form-hint">Format: PDF, JPG, JPEG, atau PNG (maksimal 2 MB). Berkas disimpan aman secara privat hanya untuk verifikasi Admin.</div>
                 </div>
+                <div id="alumniProofError" class="field-error" role="alert" style="display: none;"></div>
                 @error('proof_file')<div class="field-error">{{ $message }}</div>@enderror
             </div>
 
@@ -142,6 +165,64 @@
             input.type = 'password';
             icon.classList.replace('fa-eye-slash', 'fa-eye');
         }
+    }
+
+    function formatAlumniFileSize(bytes) {
+        if (bytes >= 1048576) return (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB';
+        if (bytes >= 1024) return Math.round(bytes / 1024) + ' KB';
+        return bytes + ' B';
+    }
+
+    function validateAlumniProofFile(input) {
+        const allowedExts = ['pdf', 'jpg', 'jpeg', 'png'];
+        const maxBytes = 2 * 1024 * 1024;
+        const errEl = document.getElementById('alumniProofError');
+        const boxEl = document.getElementById('alumniUploadBox');
+
+        if (!input.files || input.files.length === 0) {
+            errEl.style.display = 'none';
+            errEl.textContent = '';
+            boxEl.style.borderColor = '';
+            return true;
+        }
+
+        const file = input.files[0];
+        const ext = file.name.includes('.') ? file.name.split('.').pop().trim().toLowerCase() : '';
+        const extLabel = ext ? `.${ext}` : 'tanpa ekstensi';
+        const badFormat = !ext || !allowedExts.includes(ext);
+        const tooBig = file.size > maxBytes;
+        let msg = '';
+
+        if (badFormat && tooBig) {
+            msg = `Dilarang mengunggah berkas "${file.name}" (${extLabel}) — hanya boleh PDF, JPG, JPEG, atau PNG, dan ukurannya ${formatAlumniFileSize(file.size)} melebihi batas maksimal 2 MB.`;
+        } else if (badFormat) {
+            msg = `Dilarang mengunggah berkas "${file.name}" (${extLabel}). Format yang diizinkan hanya: PDF, JPG, JPEG, atau PNG.`;
+        } else if (tooBig) {
+            msg = `Ukuran berkas "${file.name}" (${formatAlumniFileSize(file.size)}) melebihi batas maksimal 2 MB.`;
+        }
+
+        if (msg) {
+            input.value = '';
+            boxEl.style.borderColor = '#D8463B';
+            errEl.textContent = msg;
+            errEl.style.display = 'block';
+            return false;
+        }
+
+        errEl.style.display = 'none';
+        errEl.textContent = '';
+        boxEl.style.borderColor = '';
+        return true;
+    }
+
+    const alumniForm = document.getElementById('alumniRegisterForm');
+    if (alumniForm) {
+        alumniForm.addEventListener('submit', function(e) {
+            const proofInput = document.getElementById('proof_file');
+            if (proofInput && !validateAlumniProofFile(proofInput)) {
+                e.preventDefault();
+            }
+        });
     }
 </script>
 @endpush

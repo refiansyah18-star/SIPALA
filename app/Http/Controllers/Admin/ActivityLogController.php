@@ -15,16 +15,18 @@ class ActivityLogController extends Controller
     {
         $query = ActivityLog::with('user.userType')->latest('created_at');
 
-        if ($request->filled('action')) {
-            $query->where('action', $request->action);
+        $action = $this->scalarStringInput($request, 'action');
+        if ($action !== '') {
+            $query->where('action', $action);
         }
 
-        if ($request->filled('module')) {
-            $query->where('module', $request->module);
+        $module = $this->scalarStringInput($request, 'module');
+        if ($module !== '') {
+            $query->where('module', $module);
         }
 
-        if ($request->filled('search')) {
-            $search = $request->search;
+        $search = $this->scalarStringInput($request, 'search');
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('description', 'like', "%{$search}%")
                   ->orWhere('ip_address', 'like', "%{$search}%")

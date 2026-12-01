@@ -64,8 +64,9 @@ class AlumniRegistrationController extends Controller
             'nim.regex' => 'NIM hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.',
             'no_hp.regex' => 'Format nomor HP/WA tidak valid.',
             'proof_file.required' => 'Dokumen bukti kelulusan (Ijazah / SKL / Transkrip) wajib diunggah.',
-            'proof_file.mimes' => 'Bukti kelulusan harus berupa berkas PDF, JPG, JPEG, atau PNG.',
-            'proof_file.max' => 'Ukuran maksimal berkas bukti kelulusan adalah 2 MB.',
+            'proof_file.mimes' => 'Dilarang mengunggah berkas selain format yang diizinkan. Format bukti kelulusan hanya: PDF, JPG, JPEG, atau PNG.',
+            'proof_file.mimetypes' => 'Isi berkas bukti kelulusan tidak sesuai dengan format PDF, JPG, JPEG, atau PNG yang sah.',
+            'proof_file.max' => 'Ukuran berkas bukti kelulusan melebihi batas maksimal 2 MB.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
@@ -134,6 +135,17 @@ class AlumniRegistrationController extends Controller
             $storedPath = $file->store('alumni-proofs/' . date('Y/m'), 'local');
 
             $registration = DB::transaction(function () use ($nama, $nim, $email, $noHp, $validated, $file, $storedPath) {
+                if (AlumniRegistration::where('nim', $nim)->where('status', AlumniRegistration::STATUS_PENDING)->lockForUpdate()->exists()) {
+                    throw ValidationException::withMessages([
+                        'nim' => ['NIM ini sudah memiliki pengajuan yang sedang menunggu verifikasi Admin.'],
+                    ]);
+                }
+                if (AlumniRegistration::whereRaw('LOWER(email) = ?', [$email])->where('status', AlumniRegistration::STATUS_PENDING)->lockForUpdate()->exists()) {
+                    throw ValidationException::withMessages([
+                        'email' => ['Email ini sudah terdaftar pada pengajuan yang sedang menunggu verifikasi Admin.'],
+                    ]);
+                }
+
                 return AlumniRegistration::create([
                     'nama' => $nama,
                     'nim' => $nim,
@@ -148,6 +160,12 @@ class AlumniRegistrationController extends Controller
                     'status' => AlumniRegistration::STATUS_PENDING,
                 ]);
             });
+        } catch (ValidationException $e) {
+            if ($storedPath && Storage::disk('local')->exists($storedPath)) {
+                Storage::disk('local')->delete($storedPath);
+            }
+
+            throw $e;
         } catch (Throwable $e) {
             if ($storedPath && Storage::disk('local')->exists($storedPath)) {
                 Storage::disk('local')->delete($storedPath);

@@ -72,7 +72,8 @@ class ServiceController extends Controller
             return redirect()->route('admin.services.index')->with('success', 'Layanan berhasil ditambahkan.');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage())->withInput();
+            \Illuminate\Support\Facades\Log::error('Gagal menambahkan layanan', ['error' => $e->getMessage()]);
+            return back()->with('error', 'Terjadi kesalahan sistem saat menyimpan layanan. Silakan coba kembali.')->withInput();
         }
     }
 
@@ -131,7 +132,8 @@ class ServiceController extends Controller
             return redirect()->route('admin.services.index')->with('success', 'Layanan berhasil diperbarui.');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage())->withInput();
+            \Illuminate\Support\Facades\Log::error('Gagal memperbarui layanan', ['service_id' => $service->id, 'error' => $e->getMessage()]);
+            return back()->with('error', 'Terjadi kesalahan sistem saat memperbarui layanan. Silakan coba kembali.')->withInput();
         }
     }
 
@@ -144,7 +146,11 @@ class ServiceController extends Controller
             return redirect()->route('admin.services.index')->with('error', 'Layanan tidak dapat dihapus karena sudah memiliki tiket pengaduan. Silakan nonaktifkan layanan ini.');
         }
 
-        $service->delete();
+        try {
+            $service->delete();
+        } catch (\Illuminate\Database\QueryException $e) {
+            return redirect()->route('admin.services.index')->with('error', 'Layanan tidak dapat dihapus karena masih memiliki data terkait.');
+        }
 
         return redirect()->route('admin.services.index')->with('success', 'Layanan berhasil dihapus.');
     }

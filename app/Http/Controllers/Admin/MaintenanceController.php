@@ -51,7 +51,25 @@ class MaintenanceController extends Controller
             ->take(8)
             ->get();
 
-        return view('admin.maintenance.index', compact('systemInfo', 'dbStatus', 'counts', 'recentLogs'));
+        $bypassSecret = $this->resolveMaintenanceSecret();
+
+        return view('admin.maintenance.index', compact('systemInfo', 'dbStatus', 'counts', 'recentLogs', 'bypassSecret'));
+    }
+
+    /**
+     * Dapatkan token rahasia bypass maintenance yang sedang aktif, atau null jika maintenance mati.
+     */
+    protected function resolveMaintenanceSecret(): ?string
+    {
+        $downPath = storage_path('framework/down');
+        if (File::exists($downPath)) {
+            $downData = json_decode((string) File::get($downPath), true);
+            if (!empty($downData['secret'])) {
+                return (string) $downData['secret'];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -71,10 +89,8 @@ class MaintenanceController extends Controller
             return redirect()->route('admin.maintenance.index')
                 ->with('success', 'Sistem berhasil diaktifkan kembali (Maintenance Mode OFF).');
         } else {
-            $secret = config('app.maintenance.secret') ?: env('MAINTENANCE_SECRET');
-            if (empty($secret)) {
-                $secret = hash('sha256', (string) (config('app.key') . '-sipala-maintenance-bypass'));
-            }
+            // Selalu hasilkan token acak baru setiap aktivasi agar token lama tidak dapat dipakai ulang
+            $secret = 'sipala-' . bin2hex(random_bytes(16));
 
             // Catat log dulu sebelum sistem masuk mode maintenance
             ActivityLog::log(
@@ -89,6 +105,8 @@ class MaintenanceController extends Controller
                 '--secret' => $secret,
                 '--render' => 'errors::503',
             ]);
+
+            $this->allowFlexibleBypassInMaintenanceStub();
 
             // Berikan cookie bypass langsung ke browser Super Admin yang mengaktifkan
             return redirect()->route('admin.maintenance.index')
@@ -117,5 +135,32 @@ class MaintenanceController extends Controller
 
         return redirect()->route('admin.maintenance.index')
             ->with('success', 'Seluruh cache sistem (cache, view, route, config) berhasil dibersihkan.');
+    }
+
+    /**
+     * Izinkan URL bypass di root (/{secret}), /dashboard/{secret}, /admin/maintenance/{secret},
+     * serta query ?secret= melewati pre-boot maintenance.php menuju middleware SIPALA.
+     */
+    protected function allowFlexibleBypassInMaintenanceStub(): void
+    {
+        $maintPhp = storage_path('framework/maintenance.php');
+        if (!File::exists($maintPhp)) {
+            return;
+        }
+
+        $content = File::get($maintPhp);
+        $pattern = '/if\s*\(\s*isset\(\$data\[\'secret\'\]\)\s*&&\s*\$_SERVER\[\'REQUEST_URI\'\]\s*===\s*\'\/\'\.\$data\[\'secret\'\]\s*\)\s*\{\s*return;\s*\}/';
+        $replacement = "if (isset(\$data['secret']) && \$data['secret'] !== '') {\n"
+            . "    \$reqPath = trim((string) (parse_url(\$_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?? ''), '/');\n"
+            . "    \$sec = (string) \$data['secret'];\n"
+            . "    if (\$reqPath === \$sec || str_ends_with(\$reqPath, '/'.\$sec) || ((\$_GET['secret'] ?? null) === \$sec)) {\n"
+            . "        return;\n"
+            . "    }\n"
+            . "}";
+
+        $updated = preg_replace($pattern, $replacement, $content, 1, $count);
+        if (is_string($updated) && $count > 0) {
+            File::put($maintPhp, $updated);
+        }
     }
 }

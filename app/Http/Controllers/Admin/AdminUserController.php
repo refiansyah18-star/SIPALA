@@ -20,8 +20,8 @@ class AdminUserController extends Controller
 
         $query = User::where('user_type_id', $adminTypeId);
 
-        if ($request->filled('search')) {
-            $search = $request->search;
+        $search = $this->scalarStringInput($request, 'search');
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('nama', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
@@ -39,6 +39,11 @@ class AdminUserController extends Controller
      */
     public function store(Request $request)
     {
+        $request->merge([
+            'email' => strtolower($this->scalarStringInput($request, 'email')),
+            'nomor_identitas' => $this->scalarStringInput($request, 'nomor_identitas'),
+        ]);
+
         $request->validate([
             'nama' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
@@ -78,6 +83,11 @@ class AdminUserController extends Controller
     {
         $this->ensureIsAdminUser($admin);
 
+        $request->merge([
+            'email' => strtolower($this->scalarStringInput($request, 'email')),
+            'nomor_identitas' => $this->scalarStringInput($request, 'nomor_identitas'),
+        ]);
+
         $request->validate([
             'nama' => 'required|string|max:255',
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($admin->id)],
@@ -113,6 +123,7 @@ class AdminUserController extends Controller
         }
 
         $hasHistory = \App\Models\TicketAssignment::where('assigned_by', $admin->id)->exists()
+            || \App\Models\TicketAssignment::where('staff_id', $admin->id)->exists()
             || \App\Models\TicketStatusHistory::where('changed_by', $admin->id)->exists()
             || \App\Models\TicketMessage::where('user_id', $admin->id)->exists()
             || \App\Models\ActivityLog::where('user_id', $admin->id)->exists()

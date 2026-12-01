@@ -26,12 +26,12 @@ class AlumniVerificationController extends Controller
      */
     public function index(Request $request)
     {
-        $tab = $request->input('tab', 'pending');
+        $tab = $this->scalarStringInput($request, 'tab', 'pending');
         if (!in_array($tab, ['pending', 'approved', 'rejected', 'accounts'], true)) {
             $tab = 'pending';
         }
 
-        $search = trim((string) $request->input('search', ''));
+        $search = $this->scalarStringInput($request, 'search');
 
         $alumniTypeId = UserType::where('name', UserType::ALUMNI)->value('id');
 
@@ -119,17 +119,19 @@ class AlumniVerificationController extends Controller
             'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline';",
         ];
 
+        $safeName = $this->sanitizeDownloadFilename($registration->proof_original_name, 'bukti-kelulusan');
+
         if (in_array($detectedMime, $safeInlineMimes, true)) {
             return Storage::disk('local')->response(
                 $registration->proof_file_path,
-                $registration->proof_original_name,
+                $safeName,
                 $headers
             );
         }
 
         return Storage::disk('local')->download(
             $registration->proof_file_path,
-            $registration->proof_original_name,
+            $safeName,
             $headers
         );
     }

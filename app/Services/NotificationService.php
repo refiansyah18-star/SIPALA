@@ -30,38 +30,15 @@ class NotificationService
     public function sendTicketSubmitted(Ticket $ticket): EmailNotification
     {
         $ticket->loadMissing(['user.programStudy', 'service', 'category', 'programStudy']);
-        $user = $ticket->user;
-        $subject = "Tiket: {$ticket->ticket_number} berhasil diajukan";
-        $body = "Tiket pengaduan layanan akademik Anda ({$ticket->subject}) berhasil diajukan dan sedang menunggu verifikasi.";
 
-        $notification = EmailNotification::create([
-            'ticket_id' => $ticket->id,
-            'user_id' => $user->id,
-            'type' => EmailNotification::TYPE_SUBMITTED,
-            'subject' => $subject,
-            'body' => $body,
-            'status' => EmailNotification::STATUS_PENDING,
-        ]);
-
-        try {
-            Mail::to($user->email)->send(new TicketSubmittedMail($ticket));
-
-            $notification->update([
-                'status' => EmailNotification::STATUS_SENT,
-                'sent_at' => now(),
-            ]);
-
-            Log::info("Email notifikasi pengajuan tiket {$ticket->ticket_number} berhasil dikirim ke {$user->email}");
-        } catch (Throwable $e) {
-            $notification->update([
-                'status' => EmailNotification::STATUS_FAILED,
-                'error_message' => $e->getMessage(),
-            ]);
-
-            Log::error("Gagal mengirim email pengajuan tiket {$ticket->ticket_number} ke {$user->email}: " . $e->getMessage());
-        }
-
-        return $notification;
+        return $this->dispatchTicketEmail(
+            ticket: $ticket,
+            type: EmailNotification::TYPE_SUBMITTED,
+            subject: "Tiket: {$ticket->ticket_number} berhasil diajukan",
+            body: "Tiket pengaduan layanan akademik Anda ({$ticket->subject}) berhasil diajukan dan sedang menunggu verifikasi.",
+            mailableFactory: fn () => new TicketSubmittedMail($ticket),
+            logContext: 'pengajuan tiket'
+        );
     }
 
     /**
@@ -70,38 +47,16 @@ class NotificationService
     public function sendTicketVerified(Ticket $ticket, ?string $note = null): EmailNotification
     {
         $ticket->loadMissing(['user.programStudy', 'service', 'category', 'programStudy']);
-        $user = $ticket->user;
-        $subject = "Tiket: {$ticket->ticket_number} telah diverifikasi";
         $noteText = $note ?: 'Tiket pengajuan layanan akademik Anda telah diverifikasi oleh Admin SIPALA dan diteruskan ke petugas pelaksana.';
 
-        $notification = EmailNotification::create([
-            'ticket_id' => $ticket->id,
-            'user_id' => $user->id,
-            'type' => EmailNotification::TYPE_VERIFIED,
-            'subject' => $subject,
-            'body' => $noteText,
-            'status' => EmailNotification::STATUS_PENDING,
-        ]);
-
-        try {
-            Mail::to($user->email)->send(new TicketVerifiedMail($ticket, $noteText));
-
-            $notification->update([
-                'status' => EmailNotification::STATUS_SENT,
-                'sent_at' => now(),
-            ]);
-
-            Log::info("Email notifikasi verifikasi tiket {$ticket->ticket_number} berhasil dikirim ke {$user->email}");
-        } catch (Throwable $e) {
-            $notification->update([
-                'status' => EmailNotification::STATUS_FAILED,
-                'error_message' => $e->getMessage(),
-            ]);
-
-            Log::error("Gagal mengirim email verifikasi tiket {$ticket->ticket_number} ke {$user->email}: " . $e->getMessage());
-        }
-
-        return $notification;
+        return $this->dispatchTicketEmail(
+            ticket: $ticket,
+            type: EmailNotification::TYPE_VERIFIED,
+            subject: "Tiket: {$ticket->ticket_number} telah diverifikasi",
+            body: $noteText,
+            mailableFactory: fn () => new TicketVerifiedMail($ticket, $noteText),
+            logContext: 'verifikasi tiket'
+        );
     }
 
     /**
@@ -110,38 +65,16 @@ class NotificationService
     public function sendTicketProcessed(Ticket $ticket, ?string $note = null): EmailNotification
     {
         $ticket->loadMissing(['user.programStudy', 'service', 'category', 'programStudy']);
-        $user = $ticket->user;
-        $subject = "Tiket: {$ticket->ticket_number} sedang diproses";
         $noteText = $note ?: 'Staf pelaksana SIPALA sedang memproses pengajuan/pengaduan layanan akademik Anda.';
 
-        $notification = EmailNotification::create([
-            'ticket_id' => $ticket->id,
-            'user_id' => $user->id,
-            'type' => EmailNotification::TYPE_PROCESSED,
-            'subject' => $subject,
-            'body' => $noteText,
-            'status' => EmailNotification::STATUS_PENDING,
-        ]);
-
-        try {
-            Mail::to($user->email)->send(new TicketProcessedMail($ticket, $noteText));
-
-            $notification->update([
-                'status' => EmailNotification::STATUS_SENT,
-                'sent_at' => now(),
-            ]);
-
-            Log::info("Email notifikasi pengerjaan tiket {$ticket->ticket_number} berhasil dikirim ke {$user->email}");
-        } catch (Throwable $e) {
-            $notification->update([
-                'status' => EmailNotification::STATUS_FAILED,
-                'error_message' => $e->getMessage(),
-            ]);
-
-            Log::error("Gagal mengirim email pengerjaan tiket {$ticket->ticket_number} ke {$user->email}: " . $e->getMessage());
-        }
-
-        return $notification;
+        return $this->dispatchTicketEmail(
+            ticket: $ticket,
+            type: EmailNotification::TYPE_PROCESSED,
+            subject: "Tiket: {$ticket->ticket_number} sedang diproses",
+            body: $noteText,
+            mailableFactory: fn () => new TicketProcessedMail($ticket, $noteText),
+            logContext: 'pengerjaan tiket'
+        );
     }
 
     /**
@@ -150,39 +83,15 @@ class NotificationService
     public function sendTicketRejected(Ticket $ticket, string $reason): EmailNotification
     {
         $ticket->loadMissing(['user.programStudy', 'service', 'category', 'programStudy']);
-        $user = $ticket->user;
-        $subject = "Tiket: {$ticket->ticket_number} ditolak";
 
-        // 1. Create notification log in database
-        $notification = EmailNotification::create([
-            'ticket_id' => $ticket->id,
-            'user_id' => $user->id,
-            'type' => EmailNotification::TYPE_REJECTED,
-            'subject' => $subject,
-            'body' => $reason,
-            'status' => EmailNotification::STATUS_PENDING,
-        ]);
-
-        // 2. Attempt to dispatch email
-        try {
-            Mail::to($user->email)->send(new TicketRejectedMail($ticket, $reason));
-
-            $notification->update([
-                'status' => EmailNotification::STATUS_SENT,
-                'sent_at' => now(),
-            ]);
-
-            Log::info("Email notifikasi penolakan tiket {$ticket->ticket_number} berhasil dikirim ke {$user->email}");
-        } catch (Throwable $e) {
-            $notification->update([
-                'status' => EmailNotification::STATUS_FAILED,
-                'error_message' => $e->getMessage(),
-            ]);
-
-            Log::error("Gagal mengirim email penolakan tiket {$ticket->ticket_number} ke {$user->email}: " . $e->getMessage());
-        }
-
-        return $notification;
+        return $this->dispatchTicketEmail(
+            ticket: $ticket,
+            type: EmailNotification::TYPE_REJECTED,
+            subject: "Tiket: {$ticket->ticket_number} ditolak",
+            body: $reason,
+            mailableFactory: fn () => new TicketRejectedMail($ticket, $reason),
+            logContext: 'penolakan tiket'
+        );
     }
 
     /**
@@ -191,39 +100,15 @@ class NotificationService
     public function sendTicketCompleted(Ticket $ticket, string $resolutionNote): EmailNotification
     {
         $ticket->loadMissing(['user.programStudy', 'service', 'category', 'programStudy']);
-        $user = $ticket->user;
-        $subject = "Tiket: {$ticket->ticket_number} selesai";
 
-        // 1. Create notification log in database
-        $notification = EmailNotification::create([
-            'ticket_id' => $ticket->id,
-            'user_id' => $user->id,
-            'type' => EmailNotification::TYPE_COMPLETED,
-            'subject' => $subject,
-            'body' => $resolutionNote,
-            'status' => EmailNotification::STATUS_PENDING,
-        ]);
-
-        // 2. Attempt to dispatch email
-        try {
-            Mail::to($user->email)->send(new TicketCompletedMail($ticket, $resolutionNote));
-
-            $notification->update([
-                'status' => EmailNotification::STATUS_SENT,
-                'sent_at' => now(),
-            ]);
-
-            Log::info("Email notifikasi penyelesaian tiket {$ticket->ticket_number} berhasil dikirim ke {$user->email}");
-        } catch (Throwable $e) {
-            $notification->update([
-                'status' => EmailNotification::STATUS_FAILED,
-                'error_message' => $e->getMessage(),
-            ]);
-
-            Log::error("Gagal mengirim email penyelesaian tiket {$ticket->ticket_number} ke {$user->email}: " . $e->getMessage());
-        }
-
-        return $notification;
+        return $this->dispatchTicketEmail(
+            ticket: $ticket,
+            type: EmailNotification::TYPE_COMPLETED,
+            subject: "Tiket: {$ticket->ticket_number} selesai",
+            body: $resolutionNote,
+            mailableFactory: fn () => new TicketCompletedMail($ticket, $resolutionNote),
+            logContext: 'penyelesaian tiket'
+        );
     }
 
     /**
@@ -232,38 +117,88 @@ class NotificationService
     public function sendRatingReminder(Ticket $ticket): EmailNotification
     {
         $ticket->loadMissing(['user.programStudy', 'service', 'category', 'programStudy']);
+
+        return $this->dispatchTicketEmail(
+            ticket: $ticket,
+            type: EmailNotification::TYPE_RATING_REMINDER,
+            subject: "Pengingat Penilaian Layanan Tiket: {$ticket->ticket_number}",
+            body: "Pengingat untuk memberikan penilaian (rating) kepuasan layanan pada tiket {$ticket->ticket_number} ({$ticket->subject}).",
+            mailableFactory: fn () => new TicketRatingReminderMail($ticket),
+            logContext: 'pengingat rating tiket'
+        );
+    }
+
+    /**
+     * Helper terpadu pengiriman email tiket dengan guard user/email serta sanitasi log error UTF-8.
+     */
+    protected function dispatchTicketEmail(
+        Ticket $ticket,
+        string $type,
+        string $subject,
+        string $body,
+        callable $mailableFactory,
+        string $logContext
+    ): EmailNotification {
         $user = $ticket->user;
-        $subject = "Pengingat Penilaian Layanan Tiket: {$ticket->ticket_number}";
-        $body = "Pengingat untuk memberikan penilaian (rating) kepuasan layanan pada tiket {$ticket->ticket_number} ({$ticket->subject}).";
+        if (!$user || empty($user->email)) {
+            Log::warning("Melewati email {$logContext} {$ticket->ticket_number}: pemohon atau email tidak tersedia.");
+
+            return new EmailNotification([
+                'ticket_id' => $ticket->id,
+                'user_id' => $user?->id,
+                'type' => $type,
+                'subject' => $subject,
+                'body' => $body,
+                'status' => EmailNotification::STATUS_FAILED,
+                'error_message' => 'Pemohon atau alamat email tidak tersedia.',
+            ]);
+        }
 
         $notification = EmailNotification::create([
             'ticket_id' => $ticket->id,
             'user_id' => $user->id,
-            'type' => EmailNotification::TYPE_RATING_REMINDER,
+            'recipient_email' => $user->email,
+            'type' => $type,
             'subject' => $subject,
             'body' => $body,
             'status' => EmailNotification::STATUS_PENDING,
         ]);
 
         try {
-            Mail::to($user->email)->send(new TicketRatingReminderMail($ticket));
+            Mail::to($user->email)->send($mailableFactory());
 
             $notification->update([
                 'status' => EmailNotification::STATUS_SENT,
                 'sent_at' => now(),
             ]);
 
-            Log::info("Email pengingat rating tiket {$ticket->ticket_number} berhasil dikirim ke {$user->email}");
+            Log::info("Email {$logContext} {$ticket->ticket_number} berhasil dikirim ke {$user->email}");
         } catch (Throwable $e) {
-            $notification->update([
-                'status' => EmailNotification::STATUS_FAILED,
-                'error_message' => $e->getMessage(),
-            ]);
+            $safeError = $this->sanitizeErrorMessage($e);
+            try {
+                $notification->update([
+                    'status' => EmailNotification::STATUS_FAILED,
+                    'error_message' => $safeError,
+                ]);
+            } catch (Throwable $dbErr) {
+                Log::error("Gagal menyimpan status FAILED notifikasi tiket {$ticket->ticket_number}: " . $dbErr->getMessage());
+            }
 
-            Log::error("Gagal mengirim email pengingat rating tiket {$ticket->ticket_number} ke {$user->email}: " . $e->getMessage());
+            Log::error("Gagal mengirim email {$logContext} {$ticket->ticket_number} ke {$user->email}: " . $safeError);
         }
 
         return $notification;
+    }
+
+    protected function sanitizeErrorMessage(Throwable $e): string
+    {
+        $raw = (string) $e->getMessage();
+        $clean = @mb_convert_encoding($raw, 'UTF-8', 'UTF-8');
+        if (!is_string($clean) || $clean === '') {
+            $clean = preg_replace('/[^\x20-\x7E]/', '', $raw) ?? 'Kesalahan pengiriman email.';
+        }
+
+        return \Illuminate\Support\Str::limit($clean, 1000);
     }
 
     /**
@@ -273,9 +208,11 @@ class NotificationService
     public function sendDueRatingReminders(int $intervalDays = 7, bool $forceAllUnrated = false): int
     {
         $cutoff = now()->subDays($intervalDays);
+        $failedCooldown = now()->subDay();
 
         $query = Ticket::byStatus(Status::SELESAI)
             ->doesntHave('rating')
+            ->whereHas('user', fn ($uq) => $uq->where('is_active', true)->whereNotNull('email'))
             ->with(['user.programStudy', 'service', 'category', 'programStudy']);
 
         if (!$forceAllUnrated) {
@@ -284,22 +221,33 @@ class NotificationService
                   ->orWhere(function ($sq) use ($cutoff) {
                       $sq->whereNull('resolved_at')->where('updated_at', '<=', $cutoff);
                   });
-            })->whereDoesntHave('emailNotifications', function ($nq) use ($cutoff) {
+            })->whereDoesntHave('emailNotifications', function ($nq) use ($cutoff, $failedCooldown) {
                 $nq->where('type', EmailNotification::TYPE_RATING_REMINDER)
-                   ->where('status', EmailNotification::STATUS_SENT)
-                   ->where('created_at', '>=', $cutoff);
-            });
+                   ->where(function ($sq) use ($cutoff, $failedCooldown) {
+                       $sq->where(function ($qSent) use ($cutoff) {
+                           $qSent->where('status', EmailNotification::STATUS_SENT)
+                                 ->where('created_at', '>=', $cutoff);
+                       })->orWhere(function ($qFail) use ($failedCooldown) {
+                           $qFail->where('status', EmailNotification::STATUS_FAILED)
+                                 ->where('created_at', '>=', $failedCooldown);
+                       });
+                   });
+            })->whereHas('emailNotifications', function ($nq) {
+                $nq->where('type', EmailNotification::TYPE_RATING_REMINDER)
+                   ->where('status', EmailNotification::STATUS_SENT);
+            }, '<', 3);
         }
 
-        $tickets = $query->get();
         $sentCount = 0;
 
-        foreach ($tickets as $ticket) {
-            $notif = $this->sendRatingReminder($ticket);
-            if ($notif->status === EmailNotification::STATUS_SENT) {
-                $sentCount++;
+        $query->chunkById(100, function ($tickets) use (&$sentCount) {
+            foreach ($tickets as $ticket) {
+                $notif = $this->sendRatingReminder($ticket);
+                if ($notif->status === EmailNotification::STATUS_SENT) {
+                    $sentCount++;
+                }
             }
-        }
+        });
 
         return $sentCount;
     }
@@ -402,12 +350,17 @@ class NotificationService
 
             Log::info("Email {$type} berhasil dikirim ke {$recipientEmail}");
         } catch (Throwable $e) {
-            $notification->update([
-                'status' => EmailNotification::STATUS_FAILED,
-                'error_message' => $e->getMessage(),
-            ]);
+            $safeError = $this->sanitizeErrorMessage($e);
+            try {
+                $notification->update([
+                    'status' => EmailNotification::STATUS_FAILED,
+                    'error_message' => $safeError,
+                ]);
+            } catch (Throwable $dbErr) {
+                Log::error("Gagal menyimpan status FAILED email {$type}: " . $dbErr->getMessage());
+            }
 
-            Log::error("Gagal mengirim email {$type} ke {$recipientEmail}: " . $e->getMessage());
+            Log::error("Gagal mengirim email {$type} ke {$recipientEmail}: " . $safeError);
         }
 
         return $notification;

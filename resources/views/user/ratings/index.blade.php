@@ -62,8 +62,8 @@
                                 </a>
                             </h3>
                             <div style="display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap;">
-                                <span><i class="fas fa-tag" style="margin-right: 4px;"></i>{{ $ticket->service->category->name }} / {{ $ticket->service->name }}</span>
-                                <span><i class="fas fa-check-circle" style="color: var(--primary); margin-right: 4px;"></i>Diselesaikan: {{ $ticket->resolved_at ? $ticket->resolved_at->translatedFormat('d M Y') : $ticket->updated_at->translatedFormat('d M Y') }}</span>
+                                <span><i class="fas fa-tag" style="margin-right: 4px;"></i>{{ $ticket->service?->category?->name ?? $ticket->category?->name ?? '-' }} / {{ $ticket->service?->name ?? '-' }}</span>
+                                <span><i class="fas fa-check-circle" style="color: var(--primary); margin-right: 4px;"></i>Diselesaikan: {{ ($ticket->resolved_at ?? $ticket->updated_at)?->translatedFormat('d M Y') ?? '—' }}</span>
                             </div>
                         </div>
 
@@ -99,7 +99,7 @@
                                 </p>
                             @endif
                             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted);">
-                                <span>Dinilai pada {{ $ticket->rating->created_at->translatedFormat('d M Y, H:i') }}</span>
+                                <span>Dinilai pada {{ $ticket->rating->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}</span>
                                 <button type="button" onclick="toggleEditRating('{{ $ticket->id }}')" style="background: none; border: none; color: var(--primary); font-weight: 600; cursor: pointer; padding: 0;">
                                     <i class="fas fa-edit"></i> Ubah Penilaian
                                 </button>

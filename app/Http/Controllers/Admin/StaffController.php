@@ -8,6 +8,7 @@ use App\Models\Service;
 use App\Models\User;
 use App\Models\UserType;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
@@ -24,8 +25,8 @@ class StaffController extends Controller
             ->with(['staffSpecialties.category', 'assignedTickets'])
             ->withCount('assignedTickets');
 
-        if ($request->filled('search')) {
-            $search = $request->search;
+        $search = $this->scalarStringInput($request, 'search');
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('nama', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
@@ -33,9 +34,10 @@ class StaffController extends Controller
             });
         }
 
-        if ($request->filled('service_id')) {
-            $query->whereHas('staffSpecialties', function ($q) use ($request) {
-                $q->where('services.id', $request->service_id);
+        $serviceId = $this->scalarStringInput($request, 'service_id');
+        if ($serviceId !== '' && ctype_digit($serviceId)) {
+            $query->whereHas('staffSpecialties', function ($q) use ($serviceId) {
+                $q->where('services.id', (int) $serviceId);
             });
         }
 
@@ -62,6 +64,11 @@ class StaffController extends Controller
      */
     public function store(Request $request)
     {
+        $request->merge([
+            'email' => strtolower($this->scalarStringInput($request, 'email')),
+            'nomor_identitas' => $this->scalarStringInput($request, 'nomor_identitas'),
+        ]);
+
         $request->validate([
             'nama' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
@@ -124,6 +131,11 @@ class StaffController extends Controller
     {
         $this->ensureIsStaffUser($staff);
 
+        $request->merge([
+            'email' => strtolower($this->scalarStringInput($request, 'email')),
+            'nomor_identitas' => $this->scalarStringInput($request, 'nomor_identitas'),
+        ]);
+
         $request->validate([
             'nama' => 'required|string|max:255',
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($staff->id)],
@@ -162,6 +174,7 @@ class StaffController extends Controller
         $this->ensureIsStaffUser($staff);
 
         $hasHistory = $staff->assignedTickets()->exists()
+            || \App\Models\TicketAssignment::where('assigned_by', $staff->id)->exists()
             || \App\Models\TicketStatusHistory::where('changed_by', $staff->id)->exists()
             || \App\Models\TicketMessage::where('user_id', $staff->id)->exists()
             || \App\Models\ActivityLog::where('user_id', $staff->id)->exists()
@@ -176,8 +189,10 @@ class StaffController extends Controller
         }
 
         try {
-            $staff->staffSpecialties()->detach();
-            $staff->delete();
+            DB::transaction(function () use ($staff) {
+                $staff->staffSpecialties()->detach();
+                $staff->delete();
+            });
         } catch (\Illuminate\Database\QueryException $e) {
             $staff->update(['is_active' => false]);
             return redirect()->route('admin.staff.index')
