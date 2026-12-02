@@ -2,7 +2,7 @@
 
 # SIPALA — Sistem Pengaduan dan Layanan Akademik
 
-**Portal Helpdesk, Ticketing & Manajemen Layanan Akademik Terpadu Berbasis Web**  
+**SIPALA, Ticketing & Manajemen Layanan Akademik Berbasis Web**  
 *Unit Pelaksana Teknis Teknologi Informasi dan Komunikasi (UPT TIK UINSSC)*
 
 [![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
