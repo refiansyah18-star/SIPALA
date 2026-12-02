@@ -46,7 +46,7 @@ return [
     */
 
     'bridge' => [
-        'base_url' => env('BRIDGE_API_URL', 'https://bridge.uinssc.ac.id'),
+        'base_url' => env('BRIDGE_API_URL', 'https://sso-portal.example.test'),
         'timeout'  => (int) env('BRIDGE_API_TIMEOUT', 15),
         'v1_token' => env('BRIDGE_API_V1_TOKEN', ''),
     ],

@@ -8,13 +8,11 @@ use Illuminate\Support\Facades\Log;
 /**
  * BridgeApiService
  *
- * Service untuk komunikasi dengan Bridge API v2 Portal Kampus (eCampuz).
+ * Service untuk komunikasi dengan SSO Portal API kampus.
  * Endpoints:
  *   - POST /api/v2/portal/login  → Login & dapatkan Bearer token
  *   - GET  /api/v2/profil        → Ambil data profil user
  *   - POST /api/v2/logout        → Logout & revoke token
- *
- * @see database/Bridge API v2 (Auth & Profil).json (Postman Collection)
  */
 class BridgeApiService
 {
